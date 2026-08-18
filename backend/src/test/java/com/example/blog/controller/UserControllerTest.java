@@ -5,13 +5,12 @@ import com.example.blog.mapper.UserMapper;
 import com.example.blog.model.User;
 import com.example.blog.model.enums.Role;
 import com.example.blog.repository.UserRepository;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -37,35 +36,28 @@ class UserControllerTest {
     @MockitoBean
     private UserMapper userMapper;
 
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
     @Test
     void meReturnsCurrentUser() throws Exception {
         User user = new User();
         user.setId(1L);
         user.setUsername("alice");
         user.setRole(Role.READER);
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("alice", null, List.of()));
+        Authentication authentication = new UsernamePasswordAuthenticationToken("alice", null, List.of());
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(userMapper.toResponse(user)).thenReturn(
                 new UserResponse(1L, "alice", "alice@example.com", "READER", LocalDateTime.now()));
 
-        mockMvc.perform(get("/api/users/me"))
+        mockMvc.perform(get("/api/users/me").principal(authentication))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice"));
     }
 
     @Test
     void meReturns404WhenUserMissing() throws Exception {
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("ghost", null, List.of()));
+        Authentication authentication = new UsernamePasswordAuthenticationToken("ghost", null, List.of());
         when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/users/me"))
+        mockMvc.perform(get("/api/users/me").principal(authentication))
                 .andExpect(status().isNotFound());
     }
 }
