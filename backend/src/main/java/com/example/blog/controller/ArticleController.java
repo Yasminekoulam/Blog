@@ -1,36 +1,31 @@
 package com.example.blog.controller;
 
-import com.example.blog.model.Article;
+import com.example.blog.dto.ArticleCreateRequest;
+import com.example.blog.dto.ArticleResponse;
 import com.example.blog.service.ArticleService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/articles")
 public class ArticleController {
 
-    @Autowired
-    private ArticleService articleService;
+    private final ArticleService articleService;
 
-    @GetMapping
-    public List<Article> getAllArticles() {
-        return articleService.getAllArticles();
-    }
-
-    @GetMapping("/{id}")
-    public Article getArticleById(@PathVariable Long id) {
-        return articleService.getArticleById(id);
+    public ArticleController(ArticleService articleService) {
+        this.articleService = articleService;
     }
 
     @PostMapping
-    public Article createArticle(@RequestBody Article article) {
-        return articleService.createArticle(article);
+    @ResponseStatus(HttpStatus.CREATED)
+    public ArticleResponse create(Authentication authentication, @Valid @RequestBody ArticleCreateRequest request) {
+        return articleService.create(authentication.getName(), request);
     }
 
-    @DeleteMapping("/{id}")
-    public void deleteArticle(@PathVariable Long id) {
-        articleService.deleteArticle(id);
+    @GetMapping("/{id}")
+    public ArticleResponse getById(@PathVariable Long id, Authentication authentication) {
+        return articleService.getById(id, authentication);
     }
 }
