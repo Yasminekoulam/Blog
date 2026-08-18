@@ -4,7 +4,7 @@ import com.example.blog.dto.AuthorRequestCreateRequest;
 import com.example.blog.dto.AuthorRequestResponse;
 import com.example.blog.security.JwtAuthenticationFilter;
 import com.example.blog.service.AuthorRequestService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
