@@ -3,6 +3,7 @@ package com.example.blog.service;
 import com.example.blog.dto.AuthorRequestCreateRequest;
 import com.example.blog.dto.AuthorRequestResponse;
 import com.example.blog.exception.AuthorRequestAlreadyPendingException;
+import com.example.blog.exception.InvalidAuthorRequestStateException;
 import com.example.blog.exception.ResourceNotFoundException;
 import com.example.blog.mapper.AuthorRequestMapper;
 import com.example.blog.model.AuthorRequest;
@@ -11,6 +12,7 @@ import com.example.blog.model.enums.AuthorRequestStatus;
 import com.example.blog.model.enums.Role;
 import com.example.blog.repository.AuthorRequestRepository;
 import com.example.blog.repository.UserRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +51,7 @@ public class AuthorRequestService {
         return authorRequestMapper.toResponse(authorRequest);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public List<AuthorRequestResponse> listPending() {
         return authorRequestRepository.findByStatus(AuthorRequestStatus.PENDING).stream()
                 .map(authorRequestMapper::toResponse)
@@ -56,8 +59,10 @@ public class AuthorRequestService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public AuthorRequestResponse approve(Long requestId, String adminUsername) {
         AuthorRequest request = findRequestOrThrow(requestId);
+        requirePending(request);
         User admin = findUserOrThrow(adminUsername);
 
         request.getUser().setRole(Role.AUTHOR);
@@ -70,8 +75,10 @@ public class AuthorRequestService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public AuthorRequestResponse reject(Long requestId, String adminUsername) {
         AuthorRequest request = findRequestOrThrow(requestId);
+        requirePending(request);
         User admin = findUserOrThrow(adminUsername);
 
         request.setStatus(AuthorRequestStatus.REJECTED);
@@ -80,6 +87,12 @@ public class AuthorRequestService {
         authorRequestRepository.save(request);
 
         return authorRequestMapper.toResponse(request);
+    }
+
+    private void requirePending(AuthorRequest request) {
+        if (request.getStatus() != AuthorRequestStatus.PENDING) {
+            throw new InvalidAuthorRequestStateException(request.getId(), request.getStatus());
+        }
     }
 
     private User findUserOrThrow(String username) {

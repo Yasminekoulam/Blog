@@ -77,6 +77,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new InvalidCredentialsException();
         }
+        if (!user.isEnabled()) {
+            throw new InvalidCredentialsException();
+        }
         return issueTokens(user);
     }
 
@@ -87,6 +90,9 @@ public class AuthService {
                 .orElseThrow(InvalidRefreshTokenException::new);
 
         if (storedToken.isRevoked() || storedToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new InvalidRefreshTokenException();
+        }
+        if (!storedToken.getUser().isEnabled()) {
             throw new InvalidRefreshTokenException();
         }
 
