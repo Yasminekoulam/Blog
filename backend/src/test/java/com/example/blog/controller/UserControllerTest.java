@@ -1,11 +1,14 @@
 package com.example.blog.controller;
 
 import com.example.blog.dto.UserResponse;
+import com.example.blog.dto.UserUpdateRequest;
 import com.example.blog.mapper.UserMapper;
 import com.example.blog.model.User;
 import com.example.blog.model.enums.Role;
 import com.example.blog.repository.UserRepository;
 import com.example.blog.security.JwtAuthenticationFilter;
+import com.example.blog.service.UserService;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -21,8 +24,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,6 +47,12 @@ class UserControllerTest {
     @MockitoBean
     private UserMapper userMapper;
 
+    @MockitoBean
+    private UserService userService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @Test
     void meReturnsCurrentUser() throws Exception {
         User user = new User();
@@ -50,7 +62,7 @@ class UserControllerTest {
         Authentication authentication = new UsernamePasswordAuthenticationToken("alice", null, List.of());
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(userMapper.toResponse(user)).thenReturn(
-                new UserResponse(1L, "alice", "alice@example.com", "READER", LocalDateTime.now()));
+                new UserResponse(1L, "alice", "alice@example.com", "READER", null, null, null, LocalDateTime.now()));
 
         mockMvc.perform(get("/api/users/me").principal(authentication))
                 .andExpect(status().isOk())
@@ -64,5 +76,19 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/users/me").principal(authentication))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateMeReturnsUpdatedProfile() throws Exception {
+        Authentication authentication = new UsernamePasswordAuthenticationToken("alice", null, List.of());
+        when(userService.updateProfile(eq("alice"), any())).thenReturn(
+                new UserResponse(1L, "alice", "alice@example.com", "READER", "New Name", null, null, LocalDateTime.now()));
+
+        mockMvc.perform(patch("/api/users/me")
+                        .principal(authentication)
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(new UserUpdateRequest("New Name", null, null))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("New Name"));
     }
 }

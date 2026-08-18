@@ -13,6 +13,9 @@ public class UserMapper {
                 user.getUsername(),
                 user.getEmail(),
                 user.getRole().name(),
+                user.getDisplayName(),
+                user.getBio(),
+                user.getAvatarUrl(),
                 user.getCreatedAt());
     }
 }
