@@ -99,6 +99,124 @@ public class ArticleService {
         return articleMapper.toResponse(article);
     }
 
+    @Transactional
+    @PreAuthorize("hasRole('AUTHOR')")
+    public ArticleResponse update(Long id, String username, com.example.blog.dto.ArticleUpdateRequest request) {
+        Article article = findArticleOrThrow(id);
+        User requester = findUserOrThrow(username);
+        requireOwner(article, requester);
+        if (article.getStatus() == ArticleStatus.TRASH) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    "Cannot edit a trashed article; restore it first");
+        }
+
+        if (request.title() != null) {
+            article.setTitle(request.title());
+        }
+        if (request.content() != null) {
+            article.setContent(request.content());
+        }
+        if (request.excerpt() != null) {
+            article.setExcerpt(request.excerpt());
+        }
+        if (request.coverImageUrl() != null) {
+            article.setCoverImageUrl(request.coverImageUrl());
+        }
+        if (request.commentsEnabled() != null) {
+            article.setCommentsEnabled(request.commentsEnabled());
+        }
+        if (request.categoryId() != null) {
+            applyCategory(article, request.categoryId());
+        }
+        if (request.tagIds() != null) {
+            applyTags(article, request.tagIds());
+        }
+        if (request.seriesId() != null) {
+            applySeries(article, request.seriesId(), requester);
+        }
+        article.setUpdatedAt(java.time.LocalDateTime.now());
+
+        articleRepository.save(article);
+        return articleMapper.toResponse(article);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('AUTHOR')")
+    public ArticleResponse publish(Long id, String username) {
+        Article article = findArticleOrThrow(id);
+        requireOwner(article, findUserOrThrow(username));
+        if (article.getStatus() != ArticleStatus.DRAFT && article.getStatus() != ArticleStatus.PRIVATE) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    article.getStatus(), ArticleStatus.PUBLISHED);
+        }
+        if (article.getContent() == null || article.getContent().isBlank()) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    "Cannot publish an article with no content");
+        }
+
+        if (article.getPublishedAt() == null) {
+            article.setPublishedAt(java.time.LocalDateTime.now());
+        }
+        article.setStatus(ArticleStatus.PUBLISHED);
+        article.setUpdatedAt(java.time.LocalDateTime.now());
+        articleRepository.save(article);
+        return articleMapper.toResponse(article);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('AUTHOR')")
+    public ArticleResponse makePrivate(Long id, String username) {
+        Article article = findArticleOrThrow(id);
+        requireOwner(article, findUserOrThrow(username));
+        if (article.getStatus() != ArticleStatus.DRAFT && article.getStatus() != ArticleStatus.PUBLISHED) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    article.getStatus(), ArticleStatus.PRIVATE);
+        }
+
+        article.setStatus(ArticleStatus.PRIVATE);
+        article.setUpdatedAt(java.time.LocalDateTime.now());
+        articleRepository.save(article);
+        return articleMapper.toResponse(article);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('AUTHOR') or hasRole('ADMIN')")
+    public ArticleResponse trash(Long id, String username) {
+        Article article = findArticleOrThrow(id);
+        User requester = findUserOrThrow(username);
+        requireOwnerOrAdmin(article, requester);
+        if (article.getStatus() == ArticleStatus.TRASH) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    article.getStatus(), ArticleStatus.TRASH);
+        }
+
+        article.setPreviousStatus(article.getStatus());
+        article.setStatus(ArticleStatus.TRASH);
+        article.setTrashedAt(java.time.LocalDateTime.now());
+        article.setUpdatedAt(java.time.LocalDateTime.now());
+        articleRepository.save(article);
+        return articleMapper.toResponse(article);
+    }
+
+    @Transactional
+    @PreAuthorize("hasRole('AUTHOR') or hasRole('ADMIN')")
+    public ArticleResponse restore(Long id, String username) {
+        Article article = findArticleOrThrow(id);
+        User requester = findUserOrThrow(username);
+        requireOwnerOrAdmin(article, requester);
+        if (article.getStatus() != ArticleStatus.TRASH || article.getPreviousStatus() == null) {
+            throw new com.example.blog.exception.InvalidArticleStatusTransitionException(
+                    "Article is not in the trash");
+        }
+
+        article.setStatus(article.getPreviousStatus());
+        article.setPreviousStatus(null);
+        article.setTrashedAt(null);
+        article.setUpdatedAt(java.time.LocalDateTime.now());
+        articleRepository.save(article);
+        return articleMapper.toResponse(article);
+    }
+
     void applyCategory(Article article, Long categoryId) {
         if (categoryId == null) {
             article.setCategory(null);
