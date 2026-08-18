@@ -25,3 +25,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:a-dev-only-change-me-secret-key-that-is-long-enough-for-hs256!!}
+    access-token-ttl-minutes: 15
+    refresh-token-ttl-days: 30
