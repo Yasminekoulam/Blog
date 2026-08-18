@@ -21,7 +21,7 @@ public class Article {
     @Column(nullable = false)
     private String title;
 
-    @Column(columnDefinition = "TEXT")
+    @Lob
     private String content;
 
     @Column(nullable = false)
