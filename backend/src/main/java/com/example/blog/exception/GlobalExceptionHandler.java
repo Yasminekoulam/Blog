@@ -27,7 +27,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({UsernameAlreadyExistsException.class, EmailAlreadyExistsException.class,
             AuthorRequestAlreadyPendingException.class, InvalidAuthorRequestStateException.class,
-            InvalidArticleStatusTransitionException.class})
+            InvalidArticleStatusTransitionException.class, CollectionNameAlreadyExistsException.class,
+            DefaultCollectionNotDeletableException.class})
     public ProblemDetail handleConflict(RuntimeException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Conflict");
