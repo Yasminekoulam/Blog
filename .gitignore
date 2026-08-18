@@ -1,0 +1,5 @@
+# Infrastructure and Local Database
+oracle_data/
+
+# Environment Variables
+.env

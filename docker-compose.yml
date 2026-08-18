@@ -1,0 +1,22 @@
+services:
+  database:
+    image: gvenzl/oracle-free:latest
+    container_name: blog-oracle-db
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PASSWORD=${DB_SYS_PASSWORD:-BlogMaster2026!}
+      - ORACLE_DATABASE=BLOG_DB
+      - APP_USER=${DB_USERNAME:-blog_admin}
+      - APP_USER_PASSWORD=${DB_PASSWORD:-BlogSecret2026!}
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+
+  cache:
+    image: redis:alpine
+    container_name: blog-redis-cache
+    ports:
+      - "6379:6379"
+
+volumes:
+  oracle_data:
