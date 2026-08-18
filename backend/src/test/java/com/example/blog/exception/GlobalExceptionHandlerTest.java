@@ -65,4 +65,11 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(409);
     }
+
+    @Test
+    void handleConflictMapsCommentsDisabledTo409() {
+        ProblemDetail problem = handler.handleConflict(new CommentsDisabledException());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+    }
 }
