@@ -1,5 +1,6 @@
 package com.example.blog.exception;
 
+import com.example.blog.model.enums.ArticleStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -39,5 +40,14 @@ class GlobalExceptionHandlerTest {
         ProblemDetail problem = handler.handleAccessDenied(new AccessDeniedException("denied"));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+    }
+
+    @Test
+    void handleConflictMapsInvalidArticleStatusTransitionTo409() {
+        ProblemDetail problem = handler.handleConflict(
+                new InvalidArticleStatusTransitionException(ArticleStatus.TRASH, ArticleStatus.PUBLISHED));
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getDetail()).contains("TRASH").contains("PUBLISHED");
     }
 }
