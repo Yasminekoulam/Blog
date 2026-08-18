@@ -1,9 +1,9 @@
-package com.exemple.blog.service;
+package com.example.blog.service;
 
-import com.exemple.blog.model.Article;
-import com.exemple.blog.model.User;
-import com.exemple.blog.repository.ArticleRepository;
-import com.exemple.blog.repository.UserRepository;
+import com.example.blog.model.Article;
+import com.example.blog.model.User;
+import com.example.blog.repository.ArticleRepository;
+import com.example.blog.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -24,14 +24,14 @@ public class ArticleService {
 
     public Article getArticleById(Long id) {
         return articleRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Article introuvable avec l'id " + id));
+                .orElseThrow(() -> new RuntimeException("Article not found with id " + id));
     }
 
     public Article createArticle(Article article) {
-        // Temporaire : on assigne l'utilisateur test comme auteur.
-        // À l'étape 4, ce sera l'utilisateur réellement connecté.
+        // Temporary: assigns the test user as the author.
+        // At step 4, this will be the actually authenticated user.
         User author = userRepository.findById(1L)
-                .orElseThrow(() -> new RuntimeException("Utilisateur test introuvable (étape A)."));
+                .orElseThrow(() -> new RuntimeException("Test user not found (step A)."));
         article.setAuthor(author);
         return articleRepository.save(article);
     }

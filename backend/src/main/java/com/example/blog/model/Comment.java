@@ -1,4 +1,4 @@
-package com.exemple.blog.model;
+package com.example.blog.model;
 
 import jakarta.persistence.*;
 import lombok.Getter;

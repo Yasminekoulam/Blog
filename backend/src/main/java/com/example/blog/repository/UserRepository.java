@@ -1,6 +1,6 @@
-package com.exemple.blog.repository;
+package com.example.blog.repository;
 
-import com.exemple.blog.model.User;
+import com.example.blog.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

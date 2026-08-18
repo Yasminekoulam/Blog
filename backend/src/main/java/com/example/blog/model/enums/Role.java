@@ -1,4 +1,4 @@
-package com.exemple.blog.model.Enum;
+package com.example.blog.model.enums;
 
 public enum Role {
     ADMIN,

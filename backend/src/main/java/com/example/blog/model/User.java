@@ -1,6 +1,6 @@
-package com.exemple.blog.model;
+package com.example.blog.model;
 
-import com.exemple.blog.model.Enum.Role;
+import com.example.blog.model.enums.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

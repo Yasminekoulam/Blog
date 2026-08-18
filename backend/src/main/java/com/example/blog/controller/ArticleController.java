@@ -1,7 +1,7 @@
-package com.exemple.blog.controller;
+package com.example.blog.controller;
 
-import com.exemple.blog.model.Article;
-import com.exemple.blog.service.ArticleService;
+import com.example.blog.model.Article;
+import com.example.blog.service.ArticleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 

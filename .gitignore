@@ -3,3 +3,7 @@ oracle_data/
 
 # Environment Variables
 .env
+
+# IDEs and editors
+.idea/
+*.iml

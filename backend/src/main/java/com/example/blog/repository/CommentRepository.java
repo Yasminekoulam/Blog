@@ -1,6 +1,6 @@
-package com.exemple.blog.repository;
+package com.example.blog.repository;
 
-import com.exemple.blog.model.Comment;
+import com.example.blog.model.Comment;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
