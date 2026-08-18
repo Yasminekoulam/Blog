@@ -20,7 +20,7 @@ An elegant, scalable backend for a narrative blogging platform: writers get a be
 
 | Concern | Choice |
 |---|---|
-| Framework | Spring Boot 4.1, Java 21 |
+| Framework | Spring Boot 4.1, Java 17 |
 | Persistence | Spring Data JPA + Oracle (existing `docker-compose.yml`) |
 | Migrations | Flyway |
 | Caching / ephemeral state | Redis (token blacklist now; read-progress buffering, feed caching later) |

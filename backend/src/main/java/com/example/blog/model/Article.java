@@ -1,5 +1,6 @@
 package com.example.blog.model;
 
+import com.example.blog.model.enums.ArticleStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,13 +22,40 @@ public class Article {
     @Column(nullable = false)
     private String title;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(nullable = false, unique = true)
+    private String slug;
+
+    @Column(length = 500)
+    private String excerpt;
+
+    @Lob
     private String content;
 
-    @Column(nullable = false)
-    private boolean published = false;
+    @Column(name = "cover_image_url")
+    private String coverImageUrl;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ArticleStatus status = ArticleStatus.DRAFT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "previous_status")
+    private ArticleStatus previousStatus;
+
+    @Column(name = "comments_enabled", nullable = false)
+    private boolean commentsEnabled = true;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    @Column(name = "trashed_at")
+    private LocalDateTime trashedAt;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt = LocalDateTime.now();
 
     @ManyToOne
     @JoinColumn(name = "author_id", nullable = false)
@@ -36,6 +64,10 @@ public class Article {
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;
+
+    @ManyToOne
+    @JoinColumn(name = "series_id")
+    private Series series;
 
     @ManyToMany
     @JoinTable(
