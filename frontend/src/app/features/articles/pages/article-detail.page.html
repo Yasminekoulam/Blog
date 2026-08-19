@@ -1,0 +1,70 @@
+@if (loading()) {
+  <div class="flex justify-center py-32">
+    <app-spinner size="lg" />
+  </div>
+} @else if (notFound()) {
+  <div class="mx-auto max-w-xl px-6 py-32 text-center">
+    <h1 class="font-display text-display-md text-ink">This story wandered off</h1>
+    <p class="mt-3 text-ink-soft">It may be private, trashed, or never existed.</p>
+    <a routerLink="/articles" class="nav-link mt-6 inline-block text-rose-deep">Back to Explore</a>
+  </div>
+} @else if (article(); as a) {
+  <app-reading-progress-bar [articleId]="a.id" [tracking]="trackProgress()" />
+
+  <article class="mx-auto max-w-3xl px-6 py-16 animate-fade-in-up">
+    @if (a.coverImageUrl) {
+      <img [src]="a.coverImageUrl" [alt]="a.title" class="mb-10 h-80 w-full rounded-boutique-lg object-cover" />
+    }
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (a.categoryName) {
+        <app-badge tone="rose">{{ a.categoryName }}</app-badge>
+      }
+      @for (tag of a.tagNames; track tag) {
+        <app-badge tone="neutral">{{ tag }}</app-badge>
+      }
+    </div>
+
+    <h1 class="mt-5 font-display text-display-xl text-ink">{{ a.title }}</h1>
+
+    @if (readingProgress(); as progress) {
+      @if (progress.secondsSpent > 0) {
+        <p class="mt-3 flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-rose-deep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          @if (progress.completed) {
+            You've savored this one fully
+          } @else {
+            You're {{ progress.lastPositionPercent }}% through this story
+          }
+        </p>
+      }
+    }
+
+    <div class="mt-6 flex items-center justify-between">
+      <a [routerLink]="['/authors', a.authorUsername]" class="flex items-center gap-3">
+        <app-avatar [name]="a.authorUsername" size="sm" />
+        <span class="text-sm text-ink-soft">{{ a.authorUsername }}</span>
+      </a>
+
+      @if (isOwner()) {
+        <app-button variant="ghost" size="sm" [routerLink]="['/articles', a.id, 'edit']">Edit</app-button>
+      }
+    </div>
+
+    <div class="prose-narrative mt-10 whitespace-pre-line text-base leading-relaxed text-ink">
+      {{ a.content }}
+    </div>
+
+    <div class="mt-12 flex items-center gap-3 border-y border-blush py-5">
+      <app-like-button [articleId]="a.id" />
+      <app-button variant="secondary" size="sm" (click)="saveToNotes()">Save to Private Notes</app-button>
+    </div>
+
+    <div class="mt-12">
+      <app-comment-section [articleId]="a.id" />
+    </div>
+  </article>
+}

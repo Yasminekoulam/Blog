@@ -1,0 +1,112 @@
+<app-drawer [open]="drawerStore.isOpen()" title="Private Notes" (closed)="drawerStore.close()">
+  <div class="flex flex-col gap-8">
+    <form (ngSubmit)="createCollection()" class="flex gap-2">
+      <input
+        [(ngModel)]="newCollectionName"
+        name="newCollectionName"
+        placeholder="New collection name"
+        class="flex-1 rounded-boutique border border-blush bg-cream px-3 py-2 text-sm text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep"
+      />
+      <app-button type="submit" size="sm" [loading]="creating()" [disabled]="!newCollectionName.trim()">
+        Add
+      </app-button>
+    </form>
+
+    @if (collectionsStore.loading()) {
+      <div class="flex justify-center py-8">
+        <app-spinner />
+      </div>
+    } @else if (collectionsStore.collections().length === 0) {
+      <p class="text-sm text-ink-soft">
+        No collections yet &mdash; create one above to start saving stories privately.
+      </p>
+    } @else {
+      <ul class="flex flex-col gap-4">
+        @for (collection of collectionsStore.collections(); track collection.id) {
+          <li class="rounded-boutique border border-blush bg-cream p-4 transition-all duration-[var(--duration-base)] ease-soft">
+            <div class="flex items-center justify-between gap-2">
+              @if (renamingId() === collection.id) {
+                <input
+                  [(ngModel)]="renameDraft"
+                  name="renameDraft"
+                  (keydown.enter)="confirmRename(collection.id)"
+                  (blur)="confirmRename(collection.id)"
+                  class="flex-1 rounded-boutique border border-rose bg-cream-soft px-2 py-1 text-sm text-ink outline-none"
+                />
+              } @else {
+                <button
+                  type="button"
+                  (click)="toggleExpand(collection.id)"
+                  class="flex flex-1 items-center gap-2 text-left"
+                >
+                  <span class="font-display text-base text-ink">{{ collection.name }}</span>
+                  @if (collection.isDefault) {
+                    <span class="text-xs uppercase tracking-wide text-rose-deep">Default</span>
+                  }
+                </button>
+              }
+
+              <div class="flex items-center gap-3 text-xs text-ink-soft">
+                @if (drawerStore.activeArticleId()) {
+                  <button
+                    type="button"
+                    (click)="addActiveArticle(collection.id)"
+                    class="font-medium text-rose-deep transition-colors duration-[var(--duration-fast)] ease-soft hover:text-ink"
+                  >
+                    {{ justAdded().has(collection.id) ? 'Saved ✓' : 'Save here' }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="startRename(collection.id, collection.name)"
+                  class="transition-colors duration-[var(--duration-fast)] ease-soft hover:text-ink"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  (click)="remove(collection.id)"
+                  class="transition-colors duration-[var(--duration-fast)] ease-soft hover:text-rose-deep"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            @if (expandedId() === collection.id) {
+              <div class="mt-4 flex flex-col gap-2 border-t border-blush pt-4 animate-fade-in-up">
+                @let saved = collectionsStore.articlesByCollection()[collection.id];
+                @if (!saved) {
+                  <div class="flex justify-center py-4">
+                    <app-spinner size="sm" />
+                  </div>
+                } @else if (saved.length === 0) {
+                  <p class="text-xs text-ink-soft">Nothing saved here yet.</p>
+                } @else {
+                  @for (article of saved; track article.id) {
+                    <div class="flex items-center justify-between gap-2">
+                      <a
+                        [routerLink]="['/articles', article.id]"
+                        (click)="drawerStore.close()"
+                        class="nav-link truncate text-sm"
+                      >
+                        {{ article.title }}
+                      </a>
+                      <button
+                        type="button"
+                        (click)="removeArticleFromCollection(collection.id, article.id)"
+                        class="shrink-0 text-xs text-ink-soft transition-colors duration-[var(--duration-fast)] ease-soft hover:text-rose-deep"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</app-drawer>

@@ -9,14 +9,32 @@
       <a routerLink="/articles" routerLinkActive="nav-link-active" class="nav-link">Explore</a>
       @if (authStore.isAuthenticated()) {
         <a routerLink="/me/articles" routerLinkActive="nav-link-active" class="nav-link">My Writing</a>
+        @if (authStore.role() === 'AUTHOR' || authStore.role() === 'ADMIN') {
+          <a routerLink="/me/series" routerLinkActive="nav-link-active" class="nav-link">My Series</a>
+        }
         <a routerLink="/messages" routerLinkActive="nav-link-active" class="nav-link">Messages</a>
       }
     </nav>
 
     <div class="flex items-center gap-4">
       @if (authStore.isAuthenticated()) {
+        <button
+          type="button"
+          (click)="notesDrawer.open()"
+          aria-label="Private Notes"
+          class="text-ink-soft transition-colors duration-[var(--duration-fast)] ease-soft hover:text-rose-deep"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-5 w-5">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 4h9l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"
+            />
+            <path stroke-linecap="round" d="M8 9h6M8 13h8M8 17h5" />
+          </svg>
+        </button>
         <a
-          routerLink="/me"
+          [routerLink]="['/authors', authStore.username()]"
           class="block transition-transform duration-[var(--duration-fast)] ease-soft hover:scale-105"
         >
           <app-avatar [name]="authStore.username() ?? ''" size="sm" />

@@ -1,0 +1,92 @@
+<div class="mx-auto max-w-6xl px-6 py-16 animate-fade-in-up">
+  <div class="mb-12 text-center">
+    <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">Explore</span>
+    <h1 class="mt-3 font-display text-display-lg text-ink">The reading room</h1>
+  </div>
+
+  <div class="mb-12 flex flex-col items-center gap-4 border-y border-blush/70 py-6">
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button
+        type="button"
+        (click)="selectCategory(null)"
+        [class]="
+          'rounded-full border px-4 py-1.5 text-xs font-medium tracking-wide uppercase transition-all duration-[var(--duration-fast)] ease-soft ' +
+          (selectedCategoryId() === null
+            ? 'border-rose-deep bg-rose-deep text-cream-soft'
+            : 'border-blush bg-cream-soft text-ink-soft hover:border-rose')
+        "
+      >
+        All categories
+      </button>
+      @for (category of categories(); track category.id) {
+        <button
+          type="button"
+          (click)="selectCategory(category.id)"
+          [class]="
+            'rounded-full border px-4 py-1.5 text-xs font-medium tracking-wide uppercase transition-all duration-[var(--duration-fast)] ease-soft ' +
+            (selectedCategoryId() === category.id
+              ? 'border-rose-deep bg-rose-deep text-cream-soft'
+              : 'border-blush bg-cream-soft text-ink-soft hover:border-rose')
+          "
+        >
+          {{ category.name }}
+        </button>
+      }
+    </div>
+
+    @if (tags().length > 0) {
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        @for (tag of tags(); track tag.id) {
+          <button
+            type="button"
+            (click)="toggleTag(tag.name)"
+            [class]="
+              'rounded-full border px-3 py-1 text-[0.65rem] font-medium tracking-wide uppercase transition-all duration-[var(--duration-fast)] ease-soft ' +
+              (selectedTagNames().has(tag.name)
+                ? 'border-gold bg-gold/30 text-ink'
+                : 'border-blush/70 bg-transparent text-ink-soft hover:border-gold')
+            "
+          >
+            #{{ tag.name }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (hasActiveFilters()) {
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="text-xs text-ink-soft underline decoration-rose/50 underline-offset-4 transition-colors duration-[var(--duration-fast)] ease-soft hover:text-rose-deep"
+      >
+        Clear filters
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-center py-24">
+      <app-spinner size="lg" />
+    </div>
+  } @else if (visibleArticles().length > 0) {
+    <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      @for (article of visibleArticles(); track article.id) {
+        <app-article-card [article]="article" />
+      }
+    </div>
+
+    @if (canLoadMore()) {
+      <div class="mt-14 flex justify-center">
+        <app-button variant="secondary" (click)="loadMore()">Show more stories</app-button>
+      </div>
+    }
+  } @else {
+    <p class="py-24 text-center text-ink-soft">
+      @if (hasActiveFilters()) {
+        Nothing matches these filters yet &mdash; try loosening them a little.
+      } @else {
+        No published stories yet &mdash; check back soon.
+      }
+    </p>
+  }
+</div>

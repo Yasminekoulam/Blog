@@ -1,0 +1,136 @@
+@if (loading()) {
+  <div class="flex justify-center py-32">
+    <app-spinner size="lg" />
+  </div>
+} @else {
+  <div class="mx-auto max-w-3xl px-6 py-16 animate-fade-in-up">
+    <div class="mb-10 flex items-center justify-between">
+      <div>
+        <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">
+          {{ articleId() ? 'Editing' : 'New story' }}
+        </span>
+        <h1 class="mt-3 font-display text-display-lg text-ink">
+          {{ article()?.title || 'Untitled draft' }}
+        </h1>
+      </div>
+      @if (article(); as a) {
+        <app-badge tone="gold">{{ a.status }}</app-badge>
+      }
+    </div>
+
+    @if (article(); as a) {
+      <div class="mb-10 flex flex-wrap gap-3">
+        @if (a.status !== 'PUBLISHED') {
+          <app-button variant="secondary" size="sm" (click)="runStatusAction('publish')">Publish</app-button>
+        }
+        @if (a.status === 'PUBLISHED') {
+          <app-button variant="secondary" size="sm" (click)="runStatusAction('makePrivate')">
+            Make private
+          </app-button>
+        }
+        @if (a.status !== 'TRASHED') {
+          <app-button variant="ghost" size="sm" (click)="runStatusAction('trash')">Move to trash</app-button>
+        }
+        @if (a.status === 'TRASHED') {
+          <app-button variant="secondary" size="sm" (click)="runStatusAction('restore')">Restore</app-button>
+        }
+        <a [routerLink]="['/articles', a.id]" class="nav-link self-center">View live</a>
+      </div>
+      @if (actionError()) {
+        <p class="mb-6 text-sm text-rose-deep">{{ actionError() }}</p>
+      }
+    }
+
+    <app-card>
+      <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6">
+        <app-input
+          label="Title"
+          formControlName="title"
+          [errorText]="form.controls.title.touched && form.controls.title.invalid ? 'Title is required' : null"
+        />
+        <app-input label="Excerpt" formControlName="excerpt" placeholder="A one-line teaser" />
+        <app-input label="Cover image URL" formControlName="coverImageUrl" placeholder="https://..." />
+
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">Category</span>
+          <select
+            formControlName="categoryId"
+            class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-2.5 text-ink outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+          >
+            <option [ngValue]="null">No category</option>
+            @for (category of categories(); track category.id) {
+              <option [ngValue]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">Series</span>
+          <select
+            formControlName="seriesId"
+            class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-2.5 text-ink outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+          >
+            <option [ngValue]="null">Not part of a series</option>
+            @for (entry of seriesList(); track entry.id) {
+              <option [ngValue]="entry.id">{{ entry.title }}</option>
+            }
+          </select>
+          <div class="mt-2 flex gap-2">
+            <input
+              [(ngModel)]="newSeriesTitle"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="...or start a new series"
+              class="min-w-0 flex-1 rounded-boutique border border-blush bg-cream px-3 py-1.5 text-xs text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep"
+            />
+            <app-button
+              type="button"
+              variant="ghost"
+              size="sm"
+              [loading]="creatingSeries()"
+              [disabled]="!newSeriesTitle.trim()"
+              (click)="createSeries()"
+            >
+              + New series
+            </app-button>
+          </div>
+        </label>
+
+        <div>
+          <span class="mb-2 block text-sm font-medium text-ink-soft">Tags</span>
+          <div class="flex flex-wrap gap-2">
+            @for (tag of tags(); track tag.id) {
+              <button
+                type="button"
+                (click)="toggleTag(tag.id)"
+                [class]="
+                  'rounded-full border px-3 py-1 text-xs font-medium tracking-wide uppercase transition-all duration-[var(--duration-fast)] ease-soft ' +
+                  (isTagSelected(tag.id)
+                    ? 'border-rose-deep bg-rose-deep text-cream-soft'
+                    : 'border-blush bg-cream-soft text-ink-soft hover:border-rose')
+                "
+              >
+                {{ tag.name }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">Content</span>
+          <textarea
+            formControlName="content"
+            rows="14"
+            placeholder="Once upon a boutique..."
+            class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+          ></textarea>
+        </label>
+
+        <div class="flex justify-end">
+          <app-button type="submit" [loading]="saving()">
+            {{ articleId() ? 'Save changes' : 'Create draft' }}
+          </app-button>
+        </div>
+      </form>
+    </app-card>
+  </div>
+}

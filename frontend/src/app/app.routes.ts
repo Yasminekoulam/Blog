@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -16,9 +17,52 @@ export const routes: Routes = [
       import('./features/auth/pages/register.page').then((m) => m.RegisterPage),
   },
   {
-    path: 'me',
+    path: 'articles/new',
+    canActivate: [roleGuard('AUTHOR', 'ADMIN')],
+    loadComponent: () =>
+      import('./features/articles/pages/article-editor.page').then((m) => m.ArticleEditorPage),
+  },
+  {
+    path: 'articles/:id/edit',
+    canActivate: [roleGuard('AUTHOR', 'ADMIN')],
+    loadComponent: () =>
+      import('./features/articles/pages/article-editor.page').then((m) => m.ArticleEditorPage),
+  },
+  {
+    path: 'articles/:id',
+    loadComponent: () =>
+      import('./features/articles/pages/article-detail.page').then((m) => m.ArticleDetailPage),
+  },
+  {
+    path: 'articles',
+    loadComponent: () =>
+      import('./features/articles/pages/article-list.page').then((m) => m.ArticleListPage),
+  },
+  {
+    path: 'me/articles',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+    loadComponent: () =>
+      import('./features/articles/pages/my-articles.page').then((m) => m.MyArticlesPage),
+  },
+  {
+    path: 'me/series',
+    canActivate: [roleGuard('AUTHOR', 'ADMIN')],
+    loadComponent: () => import('./features/series/pages/my-series.page').then((m) => m.MySeriesPage),
+  },
+  {
+    path: 'authors/:username/series/:id',
+    loadComponent: () =>
+      import('./features/series/pages/series-detail.page').then((m) => m.SeriesDetailPage),
+  },
+  {
+    path: 'authors/:username',
+    loadComponent: () =>
+      import('./features/authors/pages/author-profile.page').then((m) => m.AuthorProfilePage),
+  },
+  {
+    path: 'messages',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/messaging/pages/messages.page').then((m) => m.MessagesPage),
   },
   {
     path: '**',

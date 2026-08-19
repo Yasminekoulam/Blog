@@ -1,0 +1,57 @@
+<div class="flex flex-col gap-6">
+  <h2 class="font-display text-2xl text-ink">Conversation</h2>
+
+  @if (authStore.isAuthenticated()) {
+    <div class="flex gap-3">
+      <app-avatar [name]="authStore.username() ?? ''" size="sm" />
+      <div class="flex-1">
+        <textarea
+          [(ngModel)]="draft"
+          rows="3"
+          placeholder="Share your thoughts, gently..."
+          class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-3 text-sm text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+        ></textarea>
+        <div class="mt-2 flex justify-end">
+          <app-button size="sm" [loading]="posting()" [disabled]="!draft.trim()" (click)="submit()">
+            Post comment
+          </app-button>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <p class="text-sm text-ink-soft">
+      <a routerLink="/login" class="nav-link text-rose-deep">Sign in</a> to join the conversation.
+    </p>
+  }
+
+  @if (loading()) {
+    <div class="flex justify-center py-8">
+      <app-spinner />
+    </div>
+  } @else if (comments().length === 0) {
+    <p class="text-sm text-ink-soft">No comments yet — be the first to respond.</p>
+  } @else {
+    <ul class="flex flex-col gap-5">
+      @for (comment of comments(); track comment.id) {
+        <li class="flex gap-3 animate-fade-in-up">
+          <app-avatar [name]="comment.authorUsername" size="sm" />
+          <div class="flex-1 rounded-boutique bg-cream-soft border border-blush px-4 py-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm font-medium text-ink">{{ comment.authorUsername }}</span>
+              @if (canDelete(comment)) {
+                <button
+                  type="button"
+                  (click)="remove(comment.id)"
+                  class="text-xs text-ink-soft transition-colors duration-[var(--duration-fast)] ease-soft hover:text-rose-deep"
+                >
+                  Delete
+                </button>
+              }
+            </div>
+            <p class="mt-1 text-sm text-ink-soft">{{ comment.content }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

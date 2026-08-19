@@ -1,0 +1,103 @@
+<div class="mx-auto max-w-6xl px-6 py-16 animate-fade-in-up">
+  <div class="mb-10">
+    <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">Messages</span>
+    <h1 class="mt-3 font-display text-display-lg text-ink">Correspondence</h1>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-[20rem_1fr]">
+    <aside class="flex flex-col gap-4 rounded-boutique-lg border border-blush bg-cream-soft p-4">
+      <form (ngSubmit)="startConversation()" class="flex gap-2">
+        <input
+          [(ngModel)]="newRecipient"
+          name="newRecipient"
+          placeholder="Start a chat with..."
+          class="min-w-0 flex-1 rounded-boutique border border-blush bg-cream px-3 py-2 text-sm text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep"
+        />
+        <app-button type="submit" size="sm" [loading]="startingWith()" [disabled]="!newRecipient.trim()">
+          Go
+        </app-button>
+      </form>
+
+      @if (loadingConversations()) {
+        <div class="flex justify-center py-8">
+          <app-spinner />
+        </div>
+      } @else if (conversations().length === 0) {
+        <p class="text-sm text-ink-soft">No conversations yet.</p>
+      } @else {
+        <ul class="flex flex-col gap-1">
+          @for (conversation of conversations(); track conversation.id) {
+            <li>
+              <button
+                type="button"
+                (click)="selectConversation(conversation)"
+                [class]="
+                  'flex w-full items-center gap-3 rounded-boutique px-3 py-2.5 text-left transition-all duration-[var(--duration-fast)] ease-soft ' +
+                  (activeConversationId() === conversation.id ? 'bg-rose/40' : 'hover:bg-blush/60')
+                "
+              >
+                <app-avatar [name]="conversation.otherParticipantUsername" size="sm" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-medium text-ink">
+                    {{ conversation.otherParticipantUsername }}
+                  </span>
+                  @if (conversation.lastMessage) {
+                    <span class="block truncate text-xs text-ink-soft">
+                      {{ conversation.lastMessage.content }}
+                    </span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <section class="flex min-h-[28rem] flex-col rounded-boutique-lg border border-blush bg-cream-soft">
+      @if (!activeConversation()) {
+        <div class="flex flex-1 items-center justify-center px-6 text-center text-ink-soft">
+          Choose a conversation, or start a new one.
+        </div>
+      } @else {
+        <header class="flex items-center gap-3 border-b border-blush px-6 py-4">
+          <app-avatar [name]="activeConversation()!.otherParticipantUsername" size="sm" />
+          <span class="font-display text-lg text-ink">{{ activeConversation()!.otherParticipantUsername }}</span>
+        </header>
+
+        <div class="flex-1 overflow-y-auto px-6 py-5">
+          @if (loadingMessages()) {
+            <div class="flex justify-center py-8">
+              <app-spinner />
+            </div>
+          } @else {
+            <div class="flex flex-col gap-3">
+              @for (message of messages(); track message.id) {
+                <div
+                  [class]="
+                    'max-w-[75%] rounded-boutique px-4 py-2.5 text-sm animate-fade-in-up ' +
+                    (message.senderUsername === authStore.username()
+                      ? 'ml-auto bg-rose-deep text-cream-soft'
+                      : 'bg-blush text-ink')
+                  "
+                >
+                  {{ message.content }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <form (ngSubmit)="send()" class="flex gap-2 border-t border-blush p-4">
+          <input
+            [(ngModel)]="draft"
+            name="draft"
+            placeholder="Write something kind..."
+            class="min-w-0 flex-1 rounded-boutique border border-blush bg-cream px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep"
+          />
+          <app-button type="submit" size="sm" [loading]="sending()" [disabled]="!draft.trim()">Send</app-button>
+        </form>
+      }
+    </section>
+  </div>
+</div>

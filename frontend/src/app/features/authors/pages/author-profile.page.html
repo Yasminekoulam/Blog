@@ -1,0 +1,54 @@
+@if (loading()) {
+  <div class="flex justify-center py-32">
+    <app-spinner size="lg" />
+  </div>
+} @else if (notFound()) {
+  <div class="mx-auto max-w-xl px-6 py-32 text-center">
+    <h1 class="font-display text-display-md text-ink">No author here</h1>
+    <p class="mt-3 text-ink-soft">This profile doesn't exist.</p>
+  </div>
+} @else if (profile(); as p) {
+  <div class="mx-auto max-w-5xl px-6 py-16 animate-fade-in-up">
+    <div class="flex flex-col items-center gap-4 text-center">
+      <app-avatar [src]="p.avatarUrl" [name]="p.displayName ?? p.username" size="lg" />
+      <h1 class="font-display text-display-lg text-ink">{{ p.displayName ?? p.username }}</h1>
+      <span class="text-sm text-ink-soft">&commat;{{ p.username }}</span>
+      @if (p.bio) {
+        <p class="max-w-xl text-ink-soft">{{ p.bio }}</p>
+      }
+    </div>
+
+    @if (series().length > 0) {
+      <div class="mt-16">
+        <h2 class="mb-8 text-center font-display text-2xl text-ink">Series</h2>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          @for (entry of series(); track entry.id) {
+            <a [routerLink]="['/authors', username, 'series', entry.id]" class="block">
+              <app-card [hoverable]="true">
+                <span class="text-xs uppercase tracking-[0.2em] text-rose-deep">Series</span>
+                <h3 class="mt-2 font-display text-xl text-ink">{{ entry.title }}</h3>
+                @if (entry.description) {
+                  <p class="mt-2 text-sm text-ink-soft">{{ entry.description }}</p>
+                }
+                <span class="nav-link mt-4 inline-block text-xs">Read the chapters</span>
+              </app-card>
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="mt-16">
+      <h2 class="mb-8 text-center font-display text-2xl text-ink">Published stories</h2>
+      @if (articles() && articles()!.content.length > 0) {
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          @for (article of articles()!.content; track article.id) {
+            <app-article-card [article]="article" />
+          }
+        </div>
+      } @else {
+        <p class="text-center text-ink-soft">No published stories yet.</p>
+      }
+    </div>
+  </div>
+}

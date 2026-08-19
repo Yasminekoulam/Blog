@@ -1,0 +1,34 @@
+<div
+  class="fixed inset-0 z-50 transition-opacity duration-[var(--duration-base)] ease-soft"
+  [class.opacity-100]="open()"
+  [class.opacity-0]="!open()"
+  [class.pointer-events-none]="!open()"
+  aria-hidden="true"
+>
+  <div class="absolute inset-0 bg-ink/30 backdrop-blur-sm" (click)="requestClose()"></div>
+
+  <aside
+    class="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-cream-soft shadow-2xl transition-transform duration-[var(--duration-base)] ease-soft"
+    [class.translate-x-0]="open()"
+    [class.translate-x-full]="!open()"
+    role="dialog"
+    aria-modal="true"
+  >
+    <header class="flex items-center justify-between border-b border-blush px-6 py-5">
+      <h2 class="font-display text-xl text-ink">{{ title() }}</h2>
+      <button
+        type="button"
+        (click)="requestClose()"
+        aria-label="Close"
+        class="text-ink-soft transition-colors duration-[var(--duration-fast)] ease-soft hover:text-ink"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-5 w-5">
+          <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+    <div class="flex-1 overflow-y-auto px-6 py-6">
+      <ng-content />
+    </div>
+  </aside>
+</div>
