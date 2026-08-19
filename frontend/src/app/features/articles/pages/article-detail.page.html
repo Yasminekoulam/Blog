@@ -9,6 +9,8 @@
     <a routerLink="/articles" class="nav-link mt-6 inline-block text-rose-deep">Back to Explore</a>
   </div>
 } @else if (article(); as a) {
+  <app-reading-progress-bar [articleId]="a.id" [tracking]="trackProgress()" />
+
   <article class="mx-auto max-w-3xl px-6 py-16 animate-fade-in-up">
     @if (a.coverImageUrl) {
       <img [src]="a.coverImageUrl" [alt]="a.title" class="mb-10 h-80 w-full rounded-boutique-lg object-cover" />
@@ -24,6 +26,22 @@
     </div>
 
     <h1 class="mt-5 font-display text-display-xl text-ink">{{ a.title }}</h1>
+
+    @if (readingProgress(); as progress) {
+      @if (progress.secondsSpent > 0) {
+        <p class="mt-3 flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-rose-deep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          @if (progress.completed) {
+            You've savored this one fully
+          } @else {
+            You're {{ progress.lastPositionPercent }}% through this story
+          }
+        </p>
+      }
+    }
 
     <div class="mt-6 flex items-center justify-between">
       <a [routerLink]="['/authors', a.authorUsername]" class="flex items-center gap-3">

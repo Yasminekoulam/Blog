@@ -9,27 +9,35 @@ import { Button } from '../../../shared/ui/button/button';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { ArticleApi } from '../data/article.api';
 import { ArticleResponse } from '../data/article.model';
+import { ReadingProgressApi } from '../data/reading-progress.api';
+import { ReadingProgressResponse } from '../data/reading-progress.model';
 import { CommentSection } from '../ui/comment-section';
 import { LikeButton } from '../ui/like-button';
+import { ReadingProgressBar } from '../ui/reading-progress-bar';
 
 @Component({
   selector: 'app-article-detail-page',
   standalone: true,
-  imports: [RouterLink, Avatar, Badge, Button, Spinner, LikeButton, CommentSection],
+  imports: [RouterLink, Avatar, Badge, Button, Spinner, LikeButton, CommentSection, ReadingProgressBar],
   templateUrl: './article-detail.page.html',
 })
 export class ArticleDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly articleApi = inject(ArticleApi);
+  private readonly readingProgressApi = inject(ReadingProgressApi);
   protected readonly authStore = inject(AuthStore);
   protected readonly notesDrawer = inject(NotesDrawerStore);
 
   protected readonly article = signal<ArticleResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
+  protected readonly readingProgress = signal<ReadingProgressResponse | null>(null);
 
   protected readonly isOwner = computed(
     () => this.article()?.authorUsername === this.authStore.username(),
+  );
+  protected readonly trackProgress = computed(
+    () => this.article()?.status === 'PUBLISHED' && this.authStore.isAuthenticated() && !this.isOwner(),
   );
 
   constructor() {
@@ -38,6 +46,12 @@ export class ArticleDetailPage {
       next: (article) => {
         this.article.set(article);
         this.loading.set(false);
+        if (article.status === 'PUBLISHED' && this.authStore.isAuthenticated()) {
+          this.readingProgressApi.getMine(id).subscribe({
+            next: (progress) => this.readingProgress.set(progress),
+            error: () => undefined,
+          });
+        }
       },
       error: () => {
         this.notFound.set(true);
