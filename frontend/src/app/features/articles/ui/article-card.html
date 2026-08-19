@@ -1,0 +1,33 @@
+<a [routerLink]="['/articles', article().id]" class="block h-full">
+  <app-card [hoverable]="true" class="flex h-full flex-col">
+    <div class="flex h-full flex-col gap-3">
+      @if (article().coverImageUrl) {
+        <img
+          [src]="article().coverImageUrl"
+          [alt]="article().title"
+          class="mb-1 h-40 w-full rounded-boutique object-cover"
+        />
+      }
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (article().categoryName) {
+          <app-badge tone="rose">{{ article().categoryName }}</app-badge>
+        }
+        @if (showStatus()) {
+          <app-badge tone="gold">{{ article().status }}</app-badge>
+        }
+      </div>
+
+      <h3 class="font-display text-xl leading-snug text-ink">{{ article().title }}</h3>
+
+      @if (article().excerpt) {
+        <p class="line-clamp-3 flex-1 text-sm text-ink-soft">{{ article().excerpt }}</p>
+      }
+
+      <div class="mt-2 flex items-center justify-between text-xs text-ink-soft">
+        <span>{{ article().authorUsername }}</span>
+        <span>{{ publishedLabel() }}</span>
+      </div>
+    </div>
+  </app-card>
+</a>
