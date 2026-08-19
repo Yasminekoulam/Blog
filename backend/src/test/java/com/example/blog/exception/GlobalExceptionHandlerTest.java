@@ -72,4 +72,11 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(409);
     }
+
+    @Test
+    void handleConflictMapsCannotMessageYourselfTo409() {
+        ProblemDetail problem = handler.handleConflict(new CannotMessageYourselfException());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+    }
 }
