@@ -18,6 +18,26 @@
       }
     </div>
 
+    @if (series().length > 0) {
+      <div class="mt-16">
+        <h2 class="mb-8 text-center font-display text-2xl text-ink">Series</h2>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          @for (entry of series(); track entry.id) {
+            <a [routerLink]="['/authors', username, 'series', entry.id]" class="block">
+              <app-card [hoverable]="true">
+                <span class="text-xs uppercase tracking-[0.2em] text-rose-deep">Series</span>
+                <h3 class="mt-2 font-display text-xl text-ink">{{ entry.title }}</h3>
+                @if (entry.description) {
+                  <p class="mt-2 text-sm text-ink-soft">{{ entry.description }}</p>
+                }
+                <span class="nav-link mt-4 inline-block text-xs">Read the chapters</span>
+              </app-card>
+            </a>
+          }
+        </div>
+      </div>
+    }
+
     <div class="mt-16">
       <h2 class="mb-8 text-center font-display text-2xl text-ink">Published stories</h2>
       @if (articles() && articles()!.content.length > 0) {

@@ -1,31 +1,34 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Page } from '../../../core/models/page.model';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
+import { Card } from '../../../shared/ui/card/card';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { ArticleSummaryResponse } from '../../articles/data/article.model';
 import { ArticleCard } from '../../articles/ui/article-card';
+import { SeriesResponse } from '../../series/data/series.model';
 import { AuthorApi } from '../data/author.api';
 import { AuthorProfileResponse } from '../data/author.model';
 
 @Component({
   selector: 'app-author-profile-page',
   standalone: true,
-  imports: [Avatar, Spinner, ArticleCard],
+  imports: [RouterLink, Avatar, Card, Spinner, ArticleCard],
   templateUrl: './author-profile.page.html',
 })
 export class AuthorProfilePage {
   private readonly route = inject(ActivatedRoute);
   private readonly authorApi = inject(AuthorApi);
 
+  protected readonly username = this.route.snapshot.paramMap.get('username')!;
   protected readonly profile = signal<AuthorProfileResponse | null>(null);
   protected readonly articles = signal<Page<ArticleSummaryResponse> | null>(null);
+  protected readonly series = signal<SeriesResponse[]>([]);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
 
   constructor() {
-    const username = this.route.snapshot.paramMap.get('username')!;
-    this.authorApi.getProfile(username).subscribe({
+    this.authorApi.getProfile(this.username).subscribe({
       next: (profile) => {
         this.profile.set(profile);
         this.loading.set(false);
@@ -35,6 +38,7 @@ export class AuthorProfilePage {
         this.loading.set(false);
       },
     });
-    this.authorApi.listArticles(username).subscribe((articles) => this.articles.set(articles));
+    this.authorApi.listArticles(this.username).subscribe((articles) => this.articles.set(articles));
+    this.authorApi.listSeries(this.username).subscribe((page) => this.series.set(page.content));
   }
 }

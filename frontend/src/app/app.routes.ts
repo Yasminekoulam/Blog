@@ -45,6 +45,16 @@ export const routes: Routes = [
       import('./features/articles/pages/my-articles.page').then((m) => m.MyArticlesPage),
   },
   {
+    path: 'me/series',
+    canActivate: [roleGuard('AUTHOR', 'ADMIN')],
+    loadComponent: () => import('./features/series/pages/my-series.page').then((m) => m.MySeriesPage),
+  },
+  {
+    path: 'authors/:username/series/:id',
+    loadComponent: () =>
+      import('./features/series/pages/series-detail.page').then((m) => m.SeriesDetailPage),
+  },
+  {
     path: 'authors/:username',
     loadComponent: () =>
       import('./features/authors/pages/author-profile.page').then((m) => m.AuthorProfilePage),

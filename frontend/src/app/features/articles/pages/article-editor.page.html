@@ -64,6 +64,37 @@
           </select>
         </label>
 
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">Series</span>
+          <select
+            formControlName="seriesId"
+            class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-2.5 text-ink outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+          >
+            <option [ngValue]="null">Not part of a series</option>
+            @for (entry of seriesList(); track entry.id) {
+              <option [ngValue]="entry.id">{{ entry.title }}</option>
+            }
+          </select>
+          <div class="mt-2 flex gap-2">
+            <input
+              [(ngModel)]="newSeriesTitle"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="...or start a new series"
+              class="min-w-0 flex-1 rounded-boutique border border-blush bg-cream px-3 py-1.5 text-xs text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep"
+            />
+            <app-button
+              type="button"
+              variant="ghost"
+              size="sm"
+              [loading]="creatingSeries()"
+              [disabled]="!newSeriesTitle.trim()"
+              (click)="createSeries()"
+            >
+              + New series
+            </app-button>
+          </div>
+        </label>
+
         <div>
           <span class="mb-2 block text-sm font-medium text-ink-soft">Tags</span>
           <div class="flex flex-wrap gap-2">

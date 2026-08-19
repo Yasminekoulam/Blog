@@ -1,0 +1,28 @@
+@if (chapters().length === 0) {
+  <p class="text-center text-ink-soft">No chapters published in this series yet.</p>
+} @else {
+  <ol class="flex flex-col">
+    @for (chapter of chapters(); track chapter.id; let i = $index) {
+      <li>
+        <a
+          [routerLink]="['/articles', chapter.id]"
+          class="group flex items-start gap-6 border-b border-blush py-6 transition-colors duration-[var(--duration-base)] ease-soft first:pt-0 last:border-b-0 hover:bg-blush/20"
+        >
+          <span class="font-display text-3xl leading-none text-rose">
+            {{ (i + 1).toString().padStart(2, '0') }}
+          </span>
+          <span class="flex-1">
+            <span
+              class="block font-display text-xl text-ink transition-colors duration-[var(--duration-fast)] ease-soft group-hover:text-rose-deep"
+            >
+              {{ chapter.title }}
+            </span>
+            @if (chapter.excerpt) {
+              <span class="mt-1 block text-sm text-ink-soft">{{ chapter.excerpt }}</span>
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ol>
+}
