@@ -6,6 +6,7 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,7 +32,9 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor, Ordered 
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
+        StompHeaderAccessor candidate = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        boolean mutableInPlace = candidate != null && candidate.isMutable();
+        StompHeaderAccessor accessor = mutableInPlace ? candidate : StompHeaderAccessor.wrap(message);
         if (accessor.getCommand() != StompCommand.CONNECT) {
             return message;
         }
@@ -56,6 +59,14 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor, Ordered 
             // Leave the principal unset; the CONNECT is silently unauthenticated.
         }
 
+        // If the message's headers were already mutable (the real runtime path, where
+        // StompSubProtocolHandler builds the CONNECT message with leaveMutable=true),
+        // the mutation above is already visible to the same Message instance flowing
+        // downstream, which is required for Spring's session/user registry to pick it
+        // up. Only rebuild a new Message when we had to fall back to a detached wrap.
+        if (mutableInPlace) {
+            return message;
+        }
         return MessageBuilder.createMessage(message.getPayload(), accessor.getMessageHeaders());
     }
 

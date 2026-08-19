@@ -12,6 +12,7 @@ import com.example.blog.repository.MessageRepository;
 import com.example.blog.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,16 +24,19 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final MessageMapper messageMapper;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public MessageService(
             ConversationRepository conversationRepository,
             MessageRepository messageRepository,
             UserRepository userRepository,
-            MessageMapper messageMapper) {
+            MessageMapper messageMapper,
+            SimpMessagingTemplate messagingTemplate) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.messageMapper = messageMapper;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Transactional
@@ -47,7 +51,14 @@ public class MessageService {
         message.setContent(request.content());
 
         messageRepository.save(message);
-        return messageMapper.toResponse(message);
+        MessageResponse response = messageMapper.toResponse(message);
+
+        User recipient = conversation.getParticipantA().getId().equals(sender.getId())
+                ? conversation.getParticipantB()
+                : conversation.getParticipantA();
+        messagingTemplate.convertAndSendToUser(recipient.getUsername(), "/queue/messages", response);
+
+        return response;
     }
 
     public Page<MessageResponse> list(Long conversationId, String username, Pageable pageable) {
