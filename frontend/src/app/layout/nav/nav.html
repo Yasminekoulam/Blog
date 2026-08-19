@@ -1,0 +1,31 @@
+<header class="sticky top-0 z-40 border-b border-blush/80 bg-cream/90 backdrop-blur-md">
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+    <a routerLink="/" class="font-display text-2xl tracking-wide text-ink">Narrative</a>
+
+    <nav class="hidden items-center gap-8 md:flex">
+      <a routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+        Home
+      </a>
+      <a routerLink="/articles" routerLinkActive="nav-link-active" class="nav-link">Explore</a>
+      @if (authStore.isAuthenticated()) {
+        <a routerLink="/me/articles" routerLinkActive="nav-link-active" class="nav-link">My Writing</a>
+        <a routerLink="/messages" routerLinkActive="nav-link-active" class="nav-link">Messages</a>
+      }
+    </nav>
+
+    <div class="flex items-center gap-4">
+      @if (authStore.isAuthenticated()) {
+        <a
+          routerLink="/me"
+          class="block transition-transform duration-[var(--duration-fast)] ease-soft hover:scale-105"
+        >
+          <app-avatar [name]="authStore.username() ?? ''" size="sm" />
+        </a>
+        <app-button variant="ghost" size="sm" (click)="logout()">Sign out</app-button>
+      } @else {
+        <a routerLink="/login" class="nav-link">Sign in</a>
+        <app-button variant="primary" size="sm" [routerLink]="['/register']">Join</app-button>
+      }
+    </div>
+  </div>
+</header>

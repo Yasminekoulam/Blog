@@ -1,0 +1,42 @@
+<div class="mx-auto flex max-w-md flex-col items-center px-6 py-20 animate-fade-in-up">
+  <h1 class="font-display text-display-md text-ink">Join Narrative</h1>
+  <p class="mt-2 text-center text-sm text-ink-soft">A calm space for long-form writing &amp; genuine reading.</p>
+
+  <app-card class="mt-10 w-full block">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5">
+      <app-input
+        label="Username"
+        formControlName="username"
+        autocomplete="username"
+        [errorText]="form.controls.username.touched && form.controls.username.invalid ? 'At least 3 characters' : null"
+      />
+      <app-input
+        label="Email"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [errorText]="form.controls.email.touched && form.controls.email.invalid ? 'Enter a valid email' : null"
+      />
+      <app-input
+        label="Password"
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        [errorText]="form.controls.password.touched && form.controls.password.invalid ? 'At least 8 characters' : null"
+      />
+
+      @if (authStore.error()) {
+        <p class="text-sm text-rose-deep">{{ authStore.error()?.detail }}</p>
+      }
+
+      <app-button type="submit" [loading]="authStore.loading()" class="mt-2">
+        Create account
+      </app-button>
+    </form>
+  </app-card>
+
+  <p class="mt-8 text-sm text-ink-soft">
+    Already have an account?
+    <a routerLink="/login" class="nav-link text-rose-deep">Sign in</a>
+  </p>
+</div>
