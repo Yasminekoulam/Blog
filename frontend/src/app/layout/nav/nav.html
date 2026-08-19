@@ -8,8 +8,8 @@
       </a>
       <a routerLink="/articles" routerLinkActive="nav-link-active" class="nav-link">Explore</a>
       @if (authStore.isAuthenticated()) {
-        <a routerLink="/me/articles" routerLinkActive="nav-link-active" class="nav-link">My Writing</a>
         @if (authStore.role() === 'AUTHOR' || authStore.role() === 'ADMIN') {
+          <a routerLink="/me/articles" routerLinkActive="nav-link-active" class="nav-link">My Writing</a>
           <a routerLink="/me/series" routerLinkActive="nav-link-active" class="nav-link">My Series</a>
         }
         <a routerLink="/messages" routerLinkActive="nav-link-active" class="nav-link">Messages</a>
