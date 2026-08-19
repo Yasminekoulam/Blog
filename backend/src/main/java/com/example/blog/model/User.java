@@ -38,4 +38,13 @@ public class User {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @Column(name = "display_name")
+    private String displayName;
+
+    @Column(length = 1000)
+    private String bio;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
 }

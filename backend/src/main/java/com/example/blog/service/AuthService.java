@@ -8,9 +8,11 @@ import com.example.blog.exception.EmailAlreadyExistsException;
 import com.example.blog.exception.InvalidCredentialsException;
 import com.example.blog.exception.InvalidRefreshTokenException;
 import com.example.blog.exception.UsernameAlreadyExistsException;
+import com.example.blog.model.ArticleCollection;
 import com.example.blog.model.RefreshToken;
 import com.example.blog.model.User;
 import com.example.blog.model.enums.Role;
+import com.example.blog.repository.ArticleCollectionRepository;
 import com.example.blog.repository.RefreshTokenRepository;
 import com.example.blog.repository.UserRepository;
 import com.example.blog.security.JwtService;
@@ -30,6 +32,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final ArticleCollectionRepository articleCollectionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final TokenBlacklistService tokenBlacklistService;
@@ -38,12 +41,14 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
+            ArticleCollectionRepository articleCollectionRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             TokenBlacklistService tokenBlacklistService,
             @Value("${app.jwt.refresh-token-ttl-days}") long refreshTokenTtlDays) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.articleCollectionRepository = articleCollectionRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.tokenBlacklistService = tokenBlacklistService;
@@ -66,6 +71,12 @@ public class AuthService {
         user.setRole(Role.READER);
         user.setEnabled(true);
         userRepository.save(user);
+
+        ArticleCollection favorites = new ArticleCollection();
+        favorites.setName("Favorites");
+        favorites.setDefault(true);
+        favorites.setUser(user);
+        articleCollectionRepository.save(favorites);
 
         return issueTokens(user);
     }

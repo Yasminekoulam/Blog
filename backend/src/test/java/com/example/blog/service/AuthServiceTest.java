@@ -7,9 +7,11 @@ import com.example.blog.exception.EmailAlreadyExistsException;
 import com.example.blog.exception.InvalidCredentialsException;
 import com.example.blog.exception.InvalidRefreshTokenException;
 import com.example.blog.exception.UsernameAlreadyExistsException;
+import com.example.blog.model.ArticleCollection;
 import com.example.blog.model.RefreshToken;
 import com.example.blog.model.User;
 import com.example.blog.model.enums.Role;
+import com.example.blog.repository.ArticleCollectionRepository;
 import com.example.blog.repository.RefreshTokenRepository;
 import com.example.blog.repository.UserRepository;
 import com.example.blog.security.JwtService;
@@ -36,6 +38,7 @@ class AuthServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private RefreshTokenRepository refreshTokenRepository;
+    @Mock private ArticleCollectionRepository articleCollectionRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService jwtService;
     @Mock private TokenBlacklistService tokenBlacklistService;
@@ -45,7 +48,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, refreshTokenRepository, passwordEncoder,
+                userRepository, refreshTokenRepository, articleCollectionRepository, passwordEncoder,
                 jwtService, tokenBlacklistService, 30);
     }
 
@@ -66,6 +69,23 @@ class AuthServiceTest {
         assertThat(response.refreshToken()).isEqualTo("raw-refresh-token");
         verify(userRepository).save(argThat(user -> user.getRole() == Role.READER && user.getUsername().equals("alice")));
         verify(refreshTokenRepository).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void registerCreatesDefaultFavoritesCollection() {
+        RegisterRequest request = new RegisterRequest("alice", "alice@example.com", "password123");
+        when(userRepository.existsByUsername("alice")).thenReturn(false);
+        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("hashed");
+        when(jwtService.generateAccessToken(any(User.class))).thenReturn("access-token");
+        when(jwtService.generateRawRefreshToken()).thenReturn("raw-refresh-token");
+        when(jwtService.hashToken("raw-refresh-token")).thenReturn("hashed-refresh-token");
+        when(jwtService.getAccessTokenTtlSeconds()).thenReturn(900L);
+
+        authService.register(request);
+
+        verify(articleCollectionRepository).save(argThat((ArticleCollection collection) ->
+                collection.getName().equals("Favorites") && collection.isDefault()));
     }
 
     @Test

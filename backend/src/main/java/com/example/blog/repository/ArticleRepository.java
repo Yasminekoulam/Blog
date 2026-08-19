@@ -15,6 +15,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     Page<Article> findByAuthorId(Long authorId, Pageable pageable);
 
+    Page<Article> findByAuthorIdAndStatus(Long authorId, ArticleStatus status, Pageable pageable);
+
     List<Article> findByStatusAndTrashedAtBefore(ArticleStatus status, LocalDateTime cutoff);
 
     boolean existsBySlug(String slug);

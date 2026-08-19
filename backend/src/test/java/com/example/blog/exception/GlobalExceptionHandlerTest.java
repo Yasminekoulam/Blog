@@ -50,4 +50,33 @@ class GlobalExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(409);
         assertThat(problem.getDetail()).contains("TRASH").contains("PUBLISHED");
     }
+
+    @Test
+    void handleConflictMapsCollectionNameAlreadyExistsTo409() {
+        ProblemDetail problem = handler.handleConflict(new CollectionNameAlreadyExistsException("Favorites"));
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getDetail()).contains("Favorites");
+    }
+
+    @Test
+    void handleConflictMapsDefaultCollectionNotDeletableTo409() {
+        ProblemDetail problem = handler.handleConflict(new DefaultCollectionNotDeletableException());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+    }
+
+    @Test
+    void handleConflictMapsCommentsDisabledTo409() {
+        ProblemDetail problem = handler.handleConflict(new CommentsDisabledException());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+    }
+
+    @Test
+    void handleConflictMapsCannotMessageYourselfTo409() {
+        ProblemDetail problem = handler.handleConflict(new CannotMessageYourselfException());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+    }
 }
