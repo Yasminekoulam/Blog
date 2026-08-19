@@ -1,0 +1,35 @@
+<div class="mx-auto flex max-w-md flex-col items-center px-6 py-20 animate-fade-in-up">
+  <h1 class="font-display text-display-md text-ink">Welcome back</h1>
+  <p class="mt-2 text-center text-sm text-ink-soft">Sign in to continue your reading &amp; writing.</p>
+
+  <app-card class="mt-10 w-full block">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5">
+      <app-input
+        label="Username"
+        formControlName="username"
+        autocomplete="username"
+        [errorText]="form.controls.username.touched && form.controls.username.invalid ? 'Username is required' : null"
+      />
+      <app-input
+        label="Password"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [errorText]="form.controls.password.touched && form.controls.password.invalid ? 'Password is required' : null"
+      />
+
+      @if (authStore.error()) {
+        <p class="text-sm text-rose-deep">{{ authStore.error()?.detail }}</p>
+      }
+
+      <app-button type="submit" [loading]="authStore.loading()" class="mt-2">
+        Sign in
+      </app-button>
+    </form>
+  </app-card>
+
+  <p class="mt-8 text-sm text-ink-soft">
+    New to Narrative?
+    <a routerLink="/register" class="nav-link text-rose-deep">Create an account</a>
+  </p>
+</div>
