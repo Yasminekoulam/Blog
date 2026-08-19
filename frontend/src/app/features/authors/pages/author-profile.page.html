@@ -2,6 +2,13 @@
   <div class="flex justify-center py-32">
     <app-spinner size="lg" />
   </div>
+} @else if (notFound() && canApplyToWrite()) {
+  <app-become-author-card />
+} @else if (notFound() && isOwnProfile()) {
+  <div class="mx-auto max-w-xl px-6 py-32 text-center">
+    <h1 class="font-display text-display-md text-ink">No author profile here</h1>
+    <p class="mt-3 text-ink-soft">Admin accounts don't have a public author profile.</p>
+  </div>
 } @else if (notFound()) {
   <div class="mx-auto max-w-xl px-6 py-32 text-center">
     <h1 class="font-display text-display-md text-ink">No author here</h1>

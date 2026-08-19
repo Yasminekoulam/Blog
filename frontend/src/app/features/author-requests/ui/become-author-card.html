@@ -1,0 +1,49 @@
+<div class="mx-auto max-w-xl px-6 py-32 text-center animate-fade-in-up">
+  <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">Not yet an author</span>
+  <h1 class="mt-3 font-display text-display-md text-ink">Your own boutique corner awaits</h1>
+  <p class="mt-4 text-ink-soft">
+    You don't have a public author profile yet &mdash; readers only see one once you've written.
+    Apply below, and we'll review your request with care.
+  </p>
+
+  <app-card class="mt-10 block text-left">
+    @if (submitted()) {
+      <div class="py-6 text-center animate-fade-in-up">
+        <h2 class="font-display text-xl text-ink">Your request has been sent</h2>
+        <p class="mt-2 text-sm text-ink-soft">
+          We'll review it shortly and let you know. Thank you for wanting to write with us.
+        </p>
+      </div>
+    } @else if (expanded()) {
+      <div class="flex flex-col gap-4 animate-fade-in-up">
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">
+            Tell us a little about what you'd like to write
+          </span>
+          <textarea
+            [(ngModel)]="motivation"
+            name="motivation"
+            rows="4"
+            placeholder="I'd love to write about..."
+            class="w-full rounded-boutique border border-blush bg-cream-soft px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-soft/50 outline-none transition-all duration-[var(--duration-fast)] ease-soft focus:border-rose-deep focus:shadow-md focus:shadow-rose/20"
+          ></textarea>
+        </label>
+
+        @if (error()) {
+          <p class="text-sm text-rose-deep">{{ error() }}</p>
+        }
+
+        <div class="flex justify-end">
+          <app-button [loading]="submitting()" [disabled]="!motivation.trim()" (click)="submit()">
+            Send my application
+          </app-button>
+        </div>
+      </div>
+    } @else {
+      <div class="flex flex-col items-center gap-4 py-4 text-center">
+        <p class="text-sm text-ink-soft">Ready to share your voice?</p>
+        <app-button (click)="expand()">Apply to become an Author</app-button>
+      </div>
+    }
+  </app-card>
+</div>
