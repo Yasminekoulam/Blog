@@ -18,6 +18,9 @@
 
     <div class="flex items-center gap-4">
       @if (authStore.isAuthenticated()) {
+        @if (authStore.role() === 'READER') {
+          <app-button variant="secondary" size="sm" [routerLink]="['/write']">Write with us</app-button>
+        }
         <button
           type="button"
           (click)="notesDrawer.open()"

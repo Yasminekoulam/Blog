@@ -64,7 +64,11 @@
     </div>
 
     <div class="mt-12">
-      <app-comment-section [articleId]="a.id" />
+      @if (a.status === 'PUBLISHED') {
+        <app-comment-section [articleId]="a.id" />
+      } @else {
+        <p class="text-sm text-ink-soft">Comments will open once this story is published.</p>
+      }
     </div>
   </article>
 }

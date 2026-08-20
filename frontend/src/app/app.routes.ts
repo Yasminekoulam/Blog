@@ -50,6 +50,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/series/pages/my-series.page').then((m) => m.MySeriesPage),
   },
   {
+    path: 'write',
+    canActivate: [roleGuard('READER')],
+    loadComponent: () =>
+      import('./features/author-requests/pages/apply-to-write.page').then((m) => m.ApplyToWritePage),
+  },
+  {
     path: 'authors/:username/series/:id',
     loadComponent: () =>
       import('./features/series/pages/series-detail.page').then((m) => m.SeriesDetailPage),
