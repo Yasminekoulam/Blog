@@ -56,6 +56,14 @@ export const routes: Routes = [
       import('./features/author-requests/pages/apply-to-write.page').then((m) => m.ApplyToWritePage),
   },
   {
+    path: 'admin/author-requests',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/author-requests/pages/author-requests-admin.page').then(
+        (m) => m.AuthorRequestsAdminPage,
+      ),
+  },
+  {
     path: 'authors/:username/series/:id',
     loadComponent: () =>
       import('./features/series/pages/series-detail.page').then((m) => m.SeriesDetailPage),

@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Page } from '../../../core/models/page.model';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
+import { Button } from '../../../shared/ui/button/button';
 import { Card } from '../../../shared/ui/card/card';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { ArticleSummaryResponse } from '../../articles/data/article.model';
@@ -15,11 +16,12 @@ import { AuthorProfileResponse } from '../data/author.model';
 @Component({
   selector: 'app-author-profile-page',
   standalone: true,
-  imports: [RouterLink, Avatar, Card, Spinner, ArticleCard, BecomeAuthorCard],
+  imports: [RouterLink, Avatar, Button, Card, Spinner, ArticleCard, BecomeAuthorCard],
   templateUrl: './author-profile.page.html',
 })
 export class AuthorProfilePage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly authorApi = inject(AuthorApi);
   protected readonly authStore = inject(AuthStore);
 
@@ -32,6 +34,11 @@ export class AuthorProfilePage {
 
   protected readonly isOwnProfile = computed(() => this.authStore.username() === this.username);
   protected readonly canApplyToWrite = computed(() => this.isOwnProfile() && this.authStore.role() === 'READER');
+  protected readonly canMessage = computed(() => this.authStore.isAuthenticated() && !this.isOwnProfile());
+
+  protected messageAuthor(): void {
+    this.router.navigate(['/messages'], { queryParams: { with: this.username } });
+  }
 
   constructor() {
     this.authorApi.getProfile(this.username).subscribe({

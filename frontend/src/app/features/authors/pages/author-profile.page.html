@@ -23,6 +23,9 @@
       @if (p.bio) {
         <p class="max-w-xl text-ink-soft">{{ p.bio }}</p>
       }
+      @if (canMessage()) {
+        <app-button variant="secondary" size="sm" (click)="messageAuthor()">Message</app-button>
+      }
     </div>
 
     @if (series().length > 0) {
