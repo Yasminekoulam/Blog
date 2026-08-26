@@ -1,6 +1,8 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { AppError } from '../../../core/models/app-error.model';
 import { AuthStore } from '../../auth/data/auth.store';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { Button } from '../../../shared/ui/button/button';
@@ -18,6 +20,7 @@ import { RealtimeService } from '../data/realtime.service';
   templateUrl: './messages.page.html',
 })
 export class MessagesPage implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
   private readonly conversationApi = inject(ConversationApi);
   private readonly messageApi = inject(MessageApi);
   private readonly realtime = inject(RealtimeService);
@@ -25,11 +28,15 @@ export class MessagesPage implements OnInit, OnDestroy {
 
   protected readonly conversations = signal<ConversationResponse[]>([]);
   protected readonly loadingConversations = signal(true);
+  protected readonly conversationsError = signal<string | null>(null);
   protected readonly activeConversation = signal<ConversationResponse | null>(null);
   protected readonly messages = signal<MessageResponse[]>([]);
   protected readonly loadingMessages = signal(false);
+  protected readonly messagesError = signal<string | null>(null);
   protected readonly sending = signal(false);
+  protected readonly sendError = signal<string | null>(null);
   protected readonly startingWith = signal(false);
+  protected readonly startError = signal<string | null>(null);
 
   protected draft = '';
   protected newRecipient = '';
@@ -42,6 +49,12 @@ export class MessagesPage implements OnInit, OnDestroy {
     this.loadConversations();
     this.realtime.connect();
     this.incomingSub = this.realtime.incoming$.subscribe((message) => this.handleIncoming(message));
+
+    const prefillWith = this.route.snapshot.queryParamMap.get('with');
+    if (prefillWith) {
+      this.newRecipient = prefillWith;
+      this.startConversation();
+    }
   }
 
   ngOnDestroy(): void {
@@ -51,12 +64,16 @@ export class MessagesPage implements OnInit, OnDestroy {
 
   private loadConversations(): void {
     this.loadingConversations.set(true);
+    this.conversationsError.set(null);
     this.conversationApi.listMine().subscribe({
       next: (page) => {
         this.conversations.set(page.content);
         this.loadingConversations.set(false);
       },
-      error: () => this.loadingConversations.set(false),
+      error: (err: AppError) => {
+        this.conversationsError.set(err.detail || 'Conversations could not be loaded.');
+        this.loadingConversations.set(false);
+      },
     });
   }
 
@@ -72,12 +89,16 @@ export class MessagesPage implements OnInit, OnDestroy {
   protected selectConversation(conversation: ConversationResponse): void {
     this.activeConversation.set(conversation);
     this.loadingMessages.set(true);
+    this.messagesError.set(null);
     this.messageApi.list(conversation.id).subscribe({
       next: (page) => {
         this.messages.set([...page.content].reverse());
         this.loadingMessages.set(false);
       },
-      error: () => this.loadingMessages.set(false),
+      error: (err: AppError) => {
+        this.messagesError.set(err.detail || 'Messages could not be loaded.');
+        this.loadingMessages.set(false);
+      },
     });
   }
 
@@ -86,6 +107,7 @@ export class MessagesPage implements OnInit, OnDestroy {
     if (!recipientUsername) return;
 
     this.startingWith.set(true);
+    this.startError.set(null);
     this.conversationApi.startOrGet({ recipientUsername }).subscribe({
       next: (conversation) => {
         this.startingWith.set(false);
@@ -95,7 +117,10 @@ export class MessagesPage implements OnInit, OnDestroy {
         }
         this.selectConversation(conversation);
       },
-      error: () => this.startingWith.set(false),
+      error: (err: AppError) => {
+        this.startingWith.set(false);
+        this.startError.set(err.detail || `Could not start a conversation with "${recipientUsername}".`);
+      },
     });
   }
 
@@ -105,6 +130,7 @@ export class MessagesPage implements OnInit, OnDestroy {
     if (!conversation || !content) return;
 
     this.sending.set(true);
+    this.sendError.set(null);
     this.messageApi.send(conversation.id, { content }).subscribe({
       next: (message) => {
         this.messages.update((list) => [...list, message]);
@@ -114,7 +140,10 @@ export class MessagesPage implements OnInit, OnDestroy {
         this.draft = '';
         this.sending.set(false);
       },
-      error: () => this.sending.set(false),
+      error: (err: AppError) => {
+        this.sending.set(false);
+        this.sendError.set(err.detail || 'Your message could not be sent.');
+      },
     });
   }
 }
