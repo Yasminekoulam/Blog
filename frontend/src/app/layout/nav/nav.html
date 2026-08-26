@@ -13,6 +13,11 @@
           <a routerLink="/me/series" routerLinkActive="nav-link-active" class="nav-link">My Series</a>
         }
         <a routerLink="/messages" routerLinkActive="nav-link-active" class="nav-link">Messages</a>
+        @if (authStore.role() === 'ADMIN') {
+          <a routerLink="/admin/author-requests" routerLinkActive="nav-link-active" class="nav-link">
+            Author Requests
+          </a>
+        }
       }
     </nav>
 
