@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { AuthStore } from '../../auth/data/auth.store';
 import { NotesDrawerStore } from '../../collections/data/notes-drawer.store';
@@ -23,6 +23,7 @@ import { ReadingProgressBar } from '../ui/reading-progress-bar';
 })
 export class ArticleDetailPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly articleApi = inject(ArticleApi);
   private readonly readingProgressApi = inject(ReadingProgressApi);
   protected readonly authStore = inject(AuthStore);
@@ -61,6 +62,10 @@ export class ArticleDetailPage {
   }
 
   protected saveToNotes(): void {
+    if (!this.authStore.isAuthenticated()) {
+      this.router.navigateByUrl('/login');
+      return;
+    }
     const article = this.article();
     if (article) {
       this.notesDrawer.open(article.id);
