@@ -5,10 +5,12 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-rose-deep text-cream-soft hover:bg-ink hover:shadow-lg hover:shadow-rose-deep/20 hover:-translate-y-0.5',
+    'bg-rose-deep text-cream-soft hover:bg-ink hover:shadow-lg hover:shadow-rose-deep/30 hover:-translate-y-0.5',
   secondary:
     'bg-blush text-ink border border-rose hover:bg-rose hover:-translate-y-0.5 hover:shadow-md hover:shadow-rose/30',
-  ghost: 'bg-transparent text-ink-soft hover:text-ink hover:bg-blush/60',
+  // Always carries a visible border so it still reads as a button before hover, not just loose text.
+  ghost:
+    'bg-cream-soft text-ink border border-blush hover:border-rose-deep hover:bg-blush/50 hover:-translate-y-0.5',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
