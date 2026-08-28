@@ -5,15 +5,18 @@
  */
 
 @theme {
-  /* Color palette — soft, editorial, boutique. Never pure black/white. */
+  /* Color palette — soft, editorial, boutique. Never pure black/white.
+     rose-deep and gold carry real saturation on purpose: a palette this
+     pale needs at least one confident color doing the work, or every
+     interactive element reads the same as the background. */
   --color-cream: #faf6f2;
   --color-cream-soft: #fffdfb;
-  --color-rose: #e8c4c4;
-  --color-rose-deep: #c98a94;
+  --color-rose: #e3b4bc;
+  --color-rose-deep: #ad4560;
   --color-blush: #f3dcd4;
-  --color-gold: #d4af8c;
+  --color-gold: #c8975f;
   --color-ink: #2e2430;
-  --color-ink-soft: #6b5b66;
+  --color-ink-soft: #5c4a56;
 
   /* Typography: editorial serif for display, clean sans for everything else */
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;

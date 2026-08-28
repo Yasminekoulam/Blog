@@ -1,14 +1,25 @@
-<section class="mx-auto flex max-w-3xl flex-col items-center px-6 py-28 text-center animate-fade-in-up">
-  <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">A calm space for words</span>
-  <h1 class="mt-4 font-display text-display-xl text-ink">
-    Stories, told <span class="italic text-rose-deep">slowly</span>.
-  </h1>
-  <p class="mt-6 max-w-xl text-balance text-ink-soft">
-    Narrative is a boutique writing home &mdash; long-form articles, private notes,
-    and genuine conversation between readers and the writers they follow.
-  </p>
-  <div class="mt-10 flex items-center gap-4">
-    <app-button size="lg" [routerLink]="['/register']">Start writing</app-button>
-    <a routerLink="/articles" class="nav-link">Explore articles</a>
+<section class="relative overflow-hidden">
+  <div
+    class="pointer-events-none absolute -top-24 left-1/2 h-[28rem] w-[28rem] -translate-x-[60%] rounded-full bg-rose/40 blur-3xl"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="pointer-events-none absolute -top-10 left-1/2 h-[22rem] w-[22rem] translate-x-[20%] rounded-full bg-gold/30 blur-3xl"
+    aria-hidden="true"
+  ></div>
+
+  <div class="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-28 text-center animate-fade-in-up">
+    <span class="text-xs uppercase tracking-[0.3em] text-rose-deep">A calm space for words</span>
+    <h1 class="mt-4 font-display text-display-xl text-ink">
+      Stories, told <span class="italic text-rose-deep">slowly</span>.
+    </h1>
+    <p class="mt-6 max-w-xl text-balance text-ink-soft">
+      Narrative is a boutique writing home &mdash; long-form articles, private notes,
+      and genuine conversation between readers and the writers they follow.
+    </p>
+    <div class="mt-10 flex items-center gap-4">
+      <app-button size="lg" [routerLink]="heroCta().link">{{ heroCta().label }}</app-button>
+      <a routerLink="/articles" class="nav-link">Explore articles</a>
+    </div>
   </div>
 </section>
