@@ -1,0 +1,35 @@
+# Template systemd unit for the Spring Boot backend.
+#
+# Setup:
+#   1. Build the jar:            cd backend && mvn clean package -DskipTests
+#      -> produces backend/target/blog-0.0.1-SNAPSHOT.jar
+#   2. Copy the jar somewhere stable, e.g. /opt/narrative-blog/blog.jar
+#   3. Copy backend/.env.production (real secrets, filled in) to
+#      /opt/narrative-blog/.env.production
+#   4. Copy this file to /etc/systemd/system/narrative-blog.service,
+#      adjusting the paths/User below to match your setup.
+#   5. sudo systemctl daemon-reload
+#   6. sudo systemctl enable --now narrative-blog
+#   7. journalctl -u narrative-blog -f   (watch startup logs, confirm Flyway
+#      applies all 9 migrations successfully on first boot)
+#
+# Requires: docker-compose.yml (Oracle + Redis) already running first —
+# see DEPLOYMENT.md.
+
+[Unit]
+Description=Narrative Blog backend (Spring Boot)
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=narrative-blog
+WorkingDirectory=/opt/narrative-blog
+EnvironmentFile=/opt/narrative-blog/.env.production
+ExecStart=/usr/bin/java -jar /opt/narrative-blog/blog.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

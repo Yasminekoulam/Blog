@@ -62,6 +62,19 @@ infra/containers instead — the facts still apply, only the mechanics change.
    open regardless. STOMP connections still require a valid JWT to do anything, so
    it's not an auth bypass, but it's worth tightening for a real deployment.
 
+   **Ready-made templates for all of this** (committed, no real secrets inside):
+   - `.env.example` (root) → copy to `.env`, fill in, used automatically by
+     `docker-compose.yml` for Oracle/Redis.
+   - `backend/.env.production.example` → copy to `backend/.env.production`,
+     fill in every value, use as a systemd `EnvironmentFile=`.
+   - `backend/narrative-blog.service.example` → template systemd unit that
+     wires the jar to that env file; copy to
+     `/etc/systemd/system/narrative-blog.service` and adjust paths.
+
+   All three `*.example` files are safe to commit. The real, filled-in
+   `.env` / `backend/.env.production` are already gitignored — never commit
+   those.
+
 6. **The Angular production build expects to be served from the *same origin* as
    the API, via a reverse proxy — not a separate domain.**
    `frontend/src/environments/environment.production.ts` sets `apiUrl: '/api'`
@@ -146,19 +159,25 @@ Internet
   there; otherwise build it elsewhere and copy over `dist/frontend/browser/`.
 
 **Phase 1 — Data layer**
-- Copy `docker-compose.yml` to the server. Set real, non-default values for
-  `DB_SYS_PASSWORD` / `DB_USERNAME` / `DB_PASSWORD` (via a `.env` file next to the
-  compose file — the compose file already reads these from the environment).
+- Copy `docker-compose.yml` and `.env.example` to the server. Copy
+  `.env.example` → `.env`, fill in real generated values for
+  `DB_SYS_PASSWORD` / `DB_PASSWORD` (docker-compose reads `.env` automatically).
   `docker compose up -d`.
 - Decide the `V9` seed-data question (critical fact #4) before first backend boot.
 
 **Phase 2 — Backend**
-- `mvn clean package` to produce the runnable jar.
-- Set every environment variable from the secrets table above — none should be
-  left at its default. Run as a systemd service (auto-restart on crash/reboot),
-  pointed at the Oracle/Redis containers from Phase 1.
-- First boot applies all 9 Flyway migrations automatically; confirm success in the
-  logs before moving on.
+- `mvn clean package -DskipTests` to produce the runnable jar
+  (`backend/target/blog-0.0.1-SNAPSHOT.jar`).
+- Copy `backend/.env.production.example` → `backend/.env.production`, fill in
+  every value (the `DB_PASSWORD` must match Phase 1's `.env`). None should be
+  left at its placeholder.
+- Use `backend/narrative-blog.service.example` as a starting point for a
+  systemd unit — copy it to `/etc/systemd/system/narrative-blog.service`,
+  adjust the paths/user, point `EnvironmentFile=` at the filled-in
+  `.env.production`, then `systemctl daemon-reload && systemctl enable --now
+  narrative-blog`.
+- First boot applies all 9 Flyway migrations automatically; confirm success
+  with `journalctl -u narrative-blog -f` before moving on.
 
 **Phase 3 — Frontend**
 - `ng build` (production config is already the default build target).
