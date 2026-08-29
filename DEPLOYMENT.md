@@ -18,9 +18,10 @@ infra/containers instead — the facts still apply, only the mechanics change.
 
    Local development already runs Oracle this way via **`docker-compose.yml` at the
    repo root**, which pulls `gvenzl/oracle-free:latest` (the official Oracle
-   Database Free / 23ai community image) plus a Redis container. Reuse this exact
-   compose file on the server — installing Oracle natively on Ubuntu is a much
-   harder path and there is no need for it here.
+   Database Free / 23ai community image). That same file now also builds and
+   runs Redis, the backend, and the frontend (see fact #10) — reuse it as-is
+   on the server; installing Oracle natively on Ubuntu is a much harder path
+   and there is no need for it here.
 
 2. **Redis is a hard runtime dependency, not optional caching.** It backs two
    things directly:
@@ -87,62 +88,73 @@ infra/containers instead — the facts still apply, only the mechanics change.
 6. **The Angular production build expects to be served from the *same origin* as
    the API, via a reverse proxy — not a separate domain.**
    `frontend/src/environments/environment.production.ts` sets `apiUrl: '/api'`
-   and `wsUrl: '/ws'` — relative paths, not full URLs. This means nginx (or
-   whatever sits in front) **must** serve the Angular app and proxy `/api/**` and
-   `/ws` to the Spring Boot backend under the same public hostname. If backend and
-   frontend end up on different domains/ports without this proxy, the frontend's
-   API calls silently go to the wrong place and the app looks broken with no
-   obvious error in the browser console pointing at the real cause.
+   and `wsUrl: '/ws'` — relative paths, not full URLs, baked into the JS bundle
+   at *build* time (not runtime-configurable via env vars). This means
+   whatever sits in front on the public hostname **must** route `/` to the
+   frontend and `/api/**` + `/ws` to the backend under that same hostname. If
+   backend and frontend end up on different domains/ports without this, the
+   frontend's API calls silently go to the wrong place and the app looks
+   broken with no obvious error pointing at the real cause. (This is also the
+   direct answer to "can I split frontend/backend across different hosts,
+   e.g. Vercel + my own server" — you *can*, but it means rebuilding the
+   frontend with full absolute URLs instead of relative ones, plus loosening
+   CORS for that origin. Keeping both on one host, as set up here, avoids all
+   of that.)
 
 7. **The WebSocket proxy needs explicit `Upgrade`/`Connection` header handling.**
-   This is the single most commonly forgotten nginx step for this kind of app —
-   REST endpoints will work perfectly while the realtime messaging feature quietly
-   fails to connect, because a default reverse-proxy block does not upgrade the
-   connection to the WebSocket protocol.
+   This is the single most commonly forgotten reverse-proxy step for this kind
+   of app — REST endpoints will work perfectly while the realtime messaging
+   feature quietly fails to connect, because a default proxy block does not
+   upgrade the connection to the WebSocket protocol. Whatever public-facing
+   proxy you put in front of the `backend` container's `/ws` needs this
+   explicitly.
 
-8. **The Angular static build output lives in `frontend/dist/frontend/browser/`,
-   not `frontend/dist/frontend/`.** Point nginx's `root` at the `browser`
-   subfolder specifically — the parent folder also contains `3rdpartylicenses.txt`
-   and a `prerendered-routes.json` that are not meant to be served directly.
+8. **Both frontend and backend are containerized now** — see fact #11 below
+   for the full picture. Nothing outside Docker needs to know about
+   `frontend/dist/frontend/browser/` or an SPA `try_files` fallback anymore;
+   `frontend/nginx.conf` (baked into the frontend image) already handles both.
 
-9. **Client-side routing needs an nginx fallback**: `try_files $uri $uri/
-   /index.html;`. Without it, a direct load or refresh on a deep link like
-   `/articles/5` 404s instead of letting Angular's router handle it.
+9. **`spring-boot-devtools` is a dependency of the backend.** In local dev, it
+   auto-restarts the app (and re-runs Flyway) whenever a file under
+   `src/main/resources` changes — this is how new seed migrations got applied
+   automatically during development. Spring Boot's repackage step normally
+   excludes devtools from the runnable production jar automatically (the
+   backend Dockerfile's build stage runs the same `mvn package`, so this
+   applies inside the container too), but worth double-checking the built jar
+   doesn't include it.
 
-10. **`spring-boot-devtools` is a dependency of the backend.** In local dev, it
-    auto-restarts the app (and re-runs Flyway) whenever a file under
-    `src/main/resources` changes — this is how new seed migrations got applied
-    automatically during development. Spring Boot's repackage step normally
-    excludes devtools from the runnable production jar automatically, but
-    double-check the built jar doesn't include it, and don't run the backend via
-    `mvn spring-boot:run` with a live filesystem watch in production.
+10. **The whole stack is containerized**: `database`, `cache`, `backend`, and
+    `frontend` are all services in one `docker-compose.yml`, on one shared
+    network. Both `Dockerfile`s are multi-stage (build tools in stage one,
+    a minimal runtime image in stage two — `eclipse-temurin:17-jre-alpine`
+    for the backend, `nginx:alpine` for the frontend), both run as non-root,
+    both have a `HEALTHCHECK`. `depends_on: condition: service_healthy` makes
+    the backend wait for Oracle's own healthcheck rather than crash-looping
+    while Oracle is still initializing on a fresh volume (which can take a
+    couple of minutes). All of this was built and boot-tested end to end
+    while writing this doc — both images build, the backend connects to
+    Oracle and Redis over the Docker network and serves real data with a
+    working login, and the frontend correctly serves the SPA (including the
+    `try_files` fallback for deep links like `/articles/5`) with far-future
+    cache headers on hashed static assets.
 
-11. **The backend is containerized** (`backend/Dockerfile`, multi-stage:
-    Maven build → slim `eclipse-temurin:17-jre-alpine` runtime, non-root user,
-    built-in healthcheck hitting `/api/categories`). It's wired into
-    `docker-compose.yml` as the `backend` service, on the same network as
-    `database`/`cache`, reached by service name (`DB_HOST=database`,
-    `REDIS_HOST=cache` — this is *why* `application.yaml`'s datasource URL
-    became `${DB_HOST:localhost}` instead of a hardcoded `localhost`). Built
-    and boot-tested end to end while writing this doc: image builds, connects
-    to both Oracle and Redis over the Docker network, serves real data, and a
-    login succeeds. `depends_on: condition: service_healthy` makes the backend
-    wait for Oracle's own healthcheck rather than crash-looping while Oracle is
-    still initializing on a fresh volume (which can take a couple of minutes).
+    What's still missing: a public-facing reverse proxy / TLS terminator in
+    front of the `frontend` and `backend` containers (see fact #6/#7) — that
+    part is still up to you (nginx on the host, Caddy, Traefik, Cloudflare
+    Tunnel, whatever you prefer), since it depends on how you're exposing the
+    server to the internet in the first place.
 
-    The **frontend** still has no Dockerfile — it's a static build (see fact
-    #6), simplest served directly by nginx rather than containerized.
+11. **No CI/CD pipeline exists.** Deployment today is entirely manual, end to end.
 
-12. **No CI/CD pipeline exists.** Deployment today is entirely manual, end to end.
+12. **Backend listens on port 8080, frontend container listens on port 80**
+    (mapped to host `4200` in `docker-compose.yml`) — neither has an
+    actuator/health-endpoint-style URL beyond what's already used for the
+    Docker healthchecks (`/api/categories` for the backend, `/` for the
+    frontend).
 
-13. **Backend listens on port 8080** (no `server.port` override configured), and
-    **there is no health/actuator endpoint**. For a systemd or load-balancer
-    health check, hit a real public endpoint instead, e.g. `GET /api/categories`
-    (publicly accessible, returns the seeded category list).
-
-14. **Branch state as of writing**: `main` has everything merged up through the
+13. **Branch state as of writing**: `main` has everything merged up through the
     demo-content seed and this deployment documentation. Containerizing the
-    backend (`backend/Dockerfile`, the `backend` service in
+    whole stack (both Dockerfiles, the `backend`/`frontend` services in
     `docker-compose.yml`, the `${DB_HOST}` config change) is on
     `yasmine_backend_containerize`, PR pending. Deploy from `main` once that's
     merged too.
@@ -153,60 +165,97 @@ infra/containers instead — the facts still apply, only the mechanics change.
 Internet
    │
    ▼
- nginx  (TLS termination, reverse proxy, serves Angular static files)
+ A public-facing entry point handling TLS — nginx, Caddy, Traefik, or a
+ Cloudflare Tunnel. Not part of docker-compose.yml; see "Getting reached
+ from the internet" below for why, and which option fits your situation.
    │
-   ├── /              → frontend/dist/frontend/browser/ (static files)
-   ├── /api/*          → proxy_pass to http://localhost:8080
-   └── /ws (Upgrade)   → proxy_pass to http://localhost:8080, with WS headers
+   ├── /              → http://localhost:4200  (frontend container)
+   ├── /api/*          → http://localhost:8080  (backend container)
+   └── /ws (Upgrade)   → http://localhost:8080  (backend container, WS headers)
    │
    ▼
- docker compose (single project, one shared network)
+ docker compose (single project, one shared network) — everything below
+ comes up with one `docker compose up -d --build`
    │
-   ├── backend  (Spring Boot, built from backend/Dockerfile, port 8080)
+   ├── frontend (nginx + Angular static build, from frontend/Dockerfile, port 4200→80)
+   ├── backend  (Spring Boot, from backend/Dockerfile, port 8080)
    ├── database (Oracle Free, port 1521)
    └── cache    (Redis, port 6379)
 ```
 
-(The alternative non-Docker path — jar + systemd — is documented above but no
-longer the recommended one now that the backend is containerized.)
+(The alternative non-Docker backend path — jar + systemd — is documented
+above but no longer the recommended one now that everything is containerized.)
+
+**`docker compose up` alone does not give you a fully working app at
+`localhost:4200`.** The frontend container only serves static files; it has
+no idea the backend exists (fact #6 — that's what the reverse proxy layer is
+for). Browsing straight to `:4200` will load the page but `/api/*` calls will
+404 against the frontend's own nginx, not reach the backend on `:8080`. This
+is by design, not a bug — the proxy layer that unifies both under one origin
+is Phase 2 below, deliberately kept outside `docker-compose.yml` since it
+depends on how *you* choose to expose the server.
+
+## Getting reached from the internet ("any device, any network")
+
+This is a separate problem from containerizing the app, and it's the part
+most likely to trip up a first home-server deployment. A laptop on a home
+network has no public address by default — something has to bridge that gap.
+Two real options:
+
+- **Port forwarding on your router**, pointing 80/443 at the server's LAN IP,
+  plus Dynamic DNS if your ISP doesn't give a fixed IP (most don't). This
+  only works if your ISP actually routes a public IP to your router at all —
+  many home/mobile/fiber ISPs use CGNAT (carrier-grade NAT), where this is
+  not possible no matter how the router is configured. Check by comparing
+  "what's my IP" from a browser on the server against the router's own
+  WAN-IP page; if they don't match, you're behind CGNAT.
+- **A tunnel** (Cloudflare Tunnel is the common free option): the server
+  makes an outbound connection out to the tunnel provider, which then routes
+  public traffic back through it. Works from behind CGNAT or any restrictive
+  router, no port forwarding needed, and gets you free TLS as a side effect.
+  For a home laptop acting as a server, this is usually the more reliable
+  choice.
+
+Either way, the tunnel/reverse-proxy layer is what terminates TLS and routes
+`/`, `/api`, `/ws` to the two containers above — it sits in front of, not
+inside, `docker-compose.yml`.
 
 ## Roadmap (high-level phases)
 
 **Phase 0 — Server prep**
-- Install Docker + Docker Compose — this now covers Oracle, Redis, *and* the
-  backend, no JDK/Maven install needed on the server at all.
-- Install nginx.
-- Node.js is only needed on the server if you intend to build the Angular app
-  there; otherwise build it elsewhere and copy over `dist/frontend/browser/`.
+- Install Docker + Docker Compose. That's it for the app itself — no JDK,
+  Maven, or Node.js needed on the server; both Dockerfiles build everything
+  they need inside the image.
+- Decide which internet-exposure option from above fits your connection, and
+  install whatever it requires (nginx/Caddy for port-forwarding, or the
+  `cloudflared` daemon for a tunnel).
 
-**Phase 1 — Data + backend (one step, via Docker Compose)**
-- Copy the whole repo (or at minimum `docker-compose.yml`, `.env.example`, and
-  `backend/`) to the server.
+**Phase 1 — Whole app, via Docker Compose**
+- Copy the repo to the server.
 - Copy `.env.example` → `.env`, fill in every value (`DB_SYS_PASSWORD`,
-  `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_*`, `CORS_ALLOWED_ORIGINS`). Nothing
-  should be left at a placeholder.
+  `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_*`, `CORS_ALLOWED_ORIGINS` — the last one
+  should be the public URL you land on at the end of Phase 2). Nothing should
+  be left at a placeholder.
 - Decide the `V9` seed-data question (critical fact #4) before first boot.
-- `docker compose up -d --build`. This brings up Oracle, waits for it to
-  report healthy, brings up Redis, then builds and starts the backend — all
-  three, one command. First boot applies all 9 Flyway migrations
-  automatically; confirm success with `docker compose logs -f backend` before
-  moving on.
+- `docker compose up -d --build`. Oracle comes up, reports healthy, then Redis,
+  then the backend and frontend build and start — the whole app, one command.
+  First boot applies all 9 Flyway migrations automatically; confirm success
+  with `docker compose logs -f backend` before moving on.
+- Sanity check from the server itself: `curl http://localhost:4200` and
+  `curl http://localhost:8080/api/categories` should both respond before
+  moving to Phase 2.
 
-**Phase 2 — Frontend**
-- `ng build` (production config is already the default build target).
-- Deploy the contents of `dist/frontend/browser/` as static files — nothing else
-  from `dist/frontend/` needs to be served.
+**Phase 2 — Expose it to the internet**
+- Set up whichever option you picked in Phase 0 (port forwarding + DDNS, or a
+  tunnel), routing `/` → `:4200`, `/api/*` and `/ws` → `:8080` (with
+  `Upgrade`/`Connection` headers on the `/ws` route — fact #7). TLS here,
+  before exposing login to the public internet, since JWTs otherwise travel
+  in the clear over plain HTTP.
 
-**Phase 3 — nginx**
-- One server block: static root at the Angular `browser/` output with the
-  `try_files` SPA fallback, a `location /api/` proxy block, and a
-  `location /ws` proxy block with `Upgrade`/`Connection` headers set.
-- TLS via Let's Encrypt/certbot once a real domain points at the server — do this
-  before exposing login to the public internet, since JWTs otherwise travel in
-  the clear over plain HTTP.
-
-**Phase 4 — Verify end to end**
-- From a real browser hitting the public URL (not `localhost`): register an
+**Phase 3 — Verify end to end**
+- From a real device on a *different* network (e.g. your phone on mobile
+  data, not the same Wi-Fi as the server) hitting the public URL: register an
   account, confirm CORS doesn't block anything, confirm likes/comments work,
-  and specifically confirm realtime messaging connects (this is the one feature
-  that silently fails if the WebSocket proxy headers were missed in Phase 3).
+  and specifically confirm realtime messaging connects (this is the one
+  feature that silently fails if the WebSocket headers were missed in
+  Phase 2).
