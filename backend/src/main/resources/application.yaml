@@ -3,7 +3,7 @@ spring:
     name: narrative-blog
 
   datasource:
-    url: jdbc:oracle:thin:@localhost:1521/BLOG_DB
+    url: jdbc:oracle:thin:@${DB_HOST:localhost}:1521/BLOG_DB
     username: ${DB_USERNAME:blog_admin}
     password: ${DB_PASSWORD:BlogSecret2026!}
     driver-class-name: oracle.jdbc.OracleDriver

@@ -11,12 +11,51 @@ services:
       - APP_USER_PASSWORD=${DB_PASSWORD:-BlogSecret2026!}
     volumes:
       - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
 
   cache:
     image: redis:alpine
     container_name: blog-redis-cache
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: blog-backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Service names below (database/cache) resolve via Docker's internal
+      # DNS — only works because this container is on the same compose
+      # network, not reachable as "database"/"cache" from outside Docker.
+      - DB_HOST=database
+      - DB_USERNAME=${DB_USERNAME:-blog_admin}
+      - DB_PASSWORD=${DB_PASSWORD:-BlogSecret2026!}
+      - REDIS_HOST=cache
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in your .env file — see .env.example}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in your .env file — see .env.example}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+    depends_on:
+      database:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   oracle_data:
