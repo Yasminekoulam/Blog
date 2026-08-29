@@ -62,18 +62,27 @@ infra/containers instead — the facts still apply, only the mechanics change.
    open regardless. STOMP connections still require a valid JWT to do anything, so
    it's not an auth bypass, but it's worth tightening for a real deployment.
 
-   **Ready-made templates for all of this** (committed, no real secrets inside):
-   - `.env.example` (root) → copy to `.env`, fill in, used automatically by
-     `docker-compose.yml` for Oracle/Redis.
-   - `backend/.env.production.example` → copy to `backend/.env.production`,
-     fill in every value, use as a systemd `EnvironmentFile=`.
-   - `backend/narrative-blog.service.example` → template systemd unit that
-     wires the jar to that env file; copy to
-     `/etc/systemd/system/narrative-blog.service` and adjust paths.
+   **Ready-made template for all of this** (committed, no real secrets inside):
+   `.env.example` (root) → copy to `.env`, fill in every value. `docker-compose.yml`
+   reads it automatically and now runs Oracle, Redis, **and** the backend itself
+   (see fact #11 — the backend is containerized). The real, filled-in `.env` is
+   gitignored — never commit it.
 
-   All three `*.example` files are safe to commit. The real, filled-in
-   `.env` / `backend/.env.production` are already gitignored — never commit
-   those.
+   `backend/.env.production.example` and `backend/narrative-blog.service.example`
+   are kept as an **alternative**, non-Docker path (run the jar directly via
+   systemd instead of the `backend` container) — use one approach or the other,
+   not both.
+
+   ⚠️ **Gotcha we hit ourselves while testing this**: the `gvenzl/oracle-free`
+   image only reads `APP_USER_PASSWORD` the *first time* it initializes a fresh
+   database volume. If your Oracle container already existed before you filled
+   in `.env` (e.g. you'd been running it locally with the compose file's
+   fallback defaults), changing `DB_PASSWORD` in `.env` does **not** change the
+   password already stored in that database — you'll get `ORA-01017: invalid
+   credential` even though `.env` "looks right". Either rotate the real DB
+   password to match (`ALTER USER blog_admin IDENTIFIED BY "new-password";` via
+   `sqlplus ... AS SYSDBA`), or just keep using whatever password the DB was
+   actually initialized with. A brand-new Oracle volume never has this problem.
 
 6. **The Angular production build expects to be served from the *same origin* as
    the API, via a reverse proxy — not a separate domain.**
@@ -108,11 +117,21 @@ infra/containers instead — the facts still apply, only the mechanics change.
     double-check the built jar doesn't include it, and don't run the backend via
     `mvn spring-boot:run` with a live filesystem watch in production.
 
-11. **No Dockerfile exists for the app itself** — only `docker-compose.yml` for
-    Oracle + Redis. The Spring Boot backend and Angular frontend have no
-    containerization yet. Either containerize them as part of this deployment, or
-    run the backend as a systemd-managed jar and the frontend as plain static
-    files — both are fine, neither currently exists.
+11. **The backend is containerized** (`backend/Dockerfile`, multi-stage:
+    Maven build → slim `eclipse-temurin:17-jre-alpine` runtime, non-root user,
+    built-in healthcheck hitting `/api/categories`). It's wired into
+    `docker-compose.yml` as the `backend` service, on the same network as
+    `database`/`cache`, reached by service name (`DB_HOST=database`,
+    `REDIS_HOST=cache` — this is *why* `application.yaml`'s datasource URL
+    became `${DB_HOST:localhost}` instead of a hardcoded `localhost`). Built
+    and boot-tested end to end while writing this doc: image builds, connects
+    to both Oracle and Redis over the Docker network, serves real data, and a
+    login succeeds. `depends_on: condition: service_healthy` makes the backend
+    wait for Oracle's own healthcheck rather than crash-looping while Oracle is
+    still initializing on a fresh volume (which can take a couple of minutes).
+
+    The **frontend** still has no Dockerfile — it's a static build (see fact
+    #6), simplest served directly by nginx rather than containerized.
 
 12. **No CI/CD pipeline exists.** Deployment today is entirely manual, end to end.
 
@@ -121,12 +140,12 @@ infra/containers instead — the facts still apply, only the mechanics change.
     health check, hit a real public endpoint instead, e.g. `GET /api/categories`
     (publicly accessible, returns the seeded category list).
 
-14. **Branch state as of writing**: the working history is split across
-    `yasmine` (backend, merged), `yasmine_frontend` (frontend, mostly merged, one
-    PR pending), and `yasmine_backend_seed` (the `V9` demo-content migration,
-    PR pending). Make sure whatever you deploy is built from a branch/commit that
-    actually includes `V9__seed_demo_content.sql` if you want the demo content —
-    or excludes it per point 4 if you don't.
+14. **Branch state as of writing**: `main` has everything merged up through the
+    demo-content seed and this deployment documentation. Containerizing the
+    backend (`backend/Dockerfile`, the `backend` service in
+    `docker-compose.yml`, the `${DB_HOST}` config change) is on
+    `yasmine_backend_containerize`, PR pending. Deploy from `main` once that's
+    merged too.
 
 ## Suggested architecture on the Ubuntu server
 
@@ -137,54 +156,48 @@ Internet
  nginx  (TLS termination, reverse proxy, serves Angular static files)
    │
    ├── /              → frontend/dist/frontend/browser/ (static files)
-   ├── /api/*          → proxy_pass to Spring Boot :8080
-   └── /ws (Upgrade)   → proxy_pass to Spring Boot :8080, with WS headers
+   ├── /api/*          → proxy_pass to http://localhost:8080
+   └── /ws (Upgrade)   → proxy_pass to http://localhost:8080, with WS headers
    │
    ▼
- Spring Boot backend (systemd service, port 8080)
+ docker compose (single project, one shared network)
    │
-   ├── Oracle Free (docker-compose "database" service, port 1521)
-   └── Redis        (docker-compose "cache" service, port 6379)
+   ├── backend  (Spring Boot, built from backend/Dockerfile, port 8080)
+   ├── database (Oracle Free, port 1521)
+   └── cache    (Redis, port 6379)
 ```
+
+(The alternative non-Docker path — jar + systemd — is documented above but no
+longer the recommended one now that the backend is containerized.)
 
 ## Roadmap (high-level phases)
 
 **Phase 0 — Server prep**
-- Install Docker + Docker Compose (for Oracle Free + Redis — reuse the existing
-  `docker-compose.yml`, don't install Oracle natively).
-- Install a JDK 17 to run the Spring Boot jar (or plan to containerize the backend
-  too, in which case a multi-stage Docker build works fine).
+- Install Docker + Docker Compose — this now covers Oracle, Redis, *and* the
+  backend, no JDK/Maven install needed on the server at all.
 - Install nginx.
 - Node.js is only needed on the server if you intend to build the Angular app
   there; otherwise build it elsewhere and copy over `dist/frontend/browser/`.
 
-**Phase 1 — Data layer**
-- Copy `docker-compose.yml` and `.env.example` to the server. Copy
-  `.env.example` → `.env`, fill in real generated values for
-  `DB_SYS_PASSWORD` / `DB_PASSWORD` (docker-compose reads `.env` automatically).
-  `docker compose up -d`.
-- Decide the `V9` seed-data question (critical fact #4) before first backend boot.
+**Phase 1 — Data + backend (one step, via Docker Compose)**
+- Copy the whole repo (or at minimum `docker-compose.yml`, `.env.example`, and
+  `backend/`) to the server.
+- Copy `.env.example` → `.env`, fill in every value (`DB_SYS_PASSWORD`,
+  `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_*`, `CORS_ALLOWED_ORIGINS`). Nothing
+  should be left at a placeholder.
+- Decide the `V9` seed-data question (critical fact #4) before first boot.
+- `docker compose up -d --build`. This brings up Oracle, waits for it to
+  report healthy, brings up Redis, then builds and starts the backend — all
+  three, one command. First boot applies all 9 Flyway migrations
+  automatically; confirm success with `docker compose logs -f backend` before
+  moving on.
 
-**Phase 2 — Backend**
-- `mvn clean package -DskipTests` to produce the runnable jar
-  (`backend/target/blog-0.0.1-SNAPSHOT.jar`).
-- Copy `backend/.env.production.example` → `backend/.env.production`, fill in
-  every value (the `DB_PASSWORD` must match Phase 1's `.env`). None should be
-  left at its placeholder.
-- Use `backend/narrative-blog.service.example` as a starting point for a
-  systemd unit — copy it to `/etc/systemd/system/narrative-blog.service`,
-  adjust the paths/user, point `EnvironmentFile=` at the filled-in
-  `.env.production`, then `systemctl daemon-reload && systemctl enable --now
-  narrative-blog`.
-- First boot applies all 9 Flyway migrations automatically; confirm success
-  with `journalctl -u narrative-blog -f` before moving on.
-
-**Phase 3 — Frontend**
+**Phase 2 — Frontend**
 - `ng build` (production config is already the default build target).
 - Deploy the contents of `dist/frontend/browser/` as static files — nothing else
   from `dist/frontend/` needs to be served.
 
-**Phase 4 — nginx**
+**Phase 3 — nginx**
 - One server block: static root at the Angular `browser/` output with the
   `try_files` SPA fallback, a `location /api/` proxy block, and a
   `location /ws` proxy block with `Upgrade`/`Connection` headers set.
@@ -192,8 +205,8 @@ Internet
   before exposing login to the public internet, since JWTs otherwise travel in
   the clear over plain HTTP.
 
-**Phase 5 — Verify end to end**
+**Phase 4 — Verify end to end**
 - From a real browser hitting the public URL (not `localhost`): register an
   account, confirm CORS doesn't block anything, confirm likes/comments work,
   and specifically confirm realtime messaging connects (this is the one feature
-  that silently fails if the WebSocket proxy headers were missed in Phase 4).
+  that silently fails if the WebSocket proxy headers were missed in Phase 3).

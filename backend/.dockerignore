@@ -1,0 +1,10 @@
+target/
+.git/
+.idea/
+*.iml
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
+.env
+.env.production
+.env.production.example
+test_output.log
