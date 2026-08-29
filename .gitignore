@@ -1,8 +1,13 @@
 # Infrastructure and Local Database
 oracle_data/
 
-# Environment Variables
+# Environment Variables — real secrets, never committed.
+# .env.example / .env.production.example files ARE meant to be committed (templates only).
 .env
+.env.production
+.env.local
+backend/.env.production
+backend/.env.local
 
 # IDEs and editors
 .idea/
