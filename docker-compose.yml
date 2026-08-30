@@ -57,30 +57,5 @@ services:
         condition: service_healthy
     restart: on-failure
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: blog-frontend
-    ports:
-      - "4200:80"
-    restart: on-failure
-
-  # Local-only convenience proxy: unifies frontend+backend under one origin
-  # so the whole app actually works when tested via `docker compose up`.
-  # Not meant for production — the real server gets its own public-facing
-  # proxy/tunnel (see DEPLOYMENT.md). Only starts with --profile preview.
-  proxy:
-    image: nginx:alpine
-    container_name: blog-local-preview-proxy
-    profiles: ["preview"]
-    ports:
-      - "8888:80"
-    volumes:
-      - ./proxy/local-preview.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - backend
-      - frontend
-
 volumes:
   oracle_data:
