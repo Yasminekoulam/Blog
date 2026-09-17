@@ -3,6 +3,6 @@
 // paths. Fill in your real backend URL before deploying.
 export const environment = {
   production: true,
-  apiUrl: 'https://CHANGE_ME_TO_YOUR_BACKEND_DOMAIN/api',
-  wsUrl: 'wss://CHANGE_ME_TO_YOUR_BACKEND_DOMAIN/ws',
+  apiUrl: 'https://yasmine-server.tail3f9e57.ts.net/api',
+  wsUrl: 'wss://yasmine-server.tail3f9e57.ts.net/ws',
 };
