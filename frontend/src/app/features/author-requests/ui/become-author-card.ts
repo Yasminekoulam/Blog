@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AppError } from '../../../core/models/app-error.model';
 import { Button } from '../../../shared/ui/button/button';
 import { Card } from '../../../shared/ui/card/card';
+import { AuthStore } from '../../auth/data/auth.store';
 import { AuthorRequestApi } from '../data/author-request.api';
 
 @Component({
@@ -13,6 +14,7 @@ import { AuthorRequestApi } from '../data/author-request.api';
 })
 export class BecomeAuthorCard {
   private readonly api = inject(AuthorRequestApi);
+  private readonly authStore = inject(AuthStore);
 
   protected readonly expanded = signal(false);
   protected readonly submitting = signal(false);
@@ -38,6 +40,14 @@ export class BecomeAuthorCard {
       },
       error: (err: AppError) => {
         this.submitting.set(false);
+        if (err.status === 403) {
+          // Only READERs may apply: a 403 here almost always means the request was
+          // already approved while this page held a stale token. Re-sync the role
+          // so the nav switches to the author links.
+          this.authStore.syncRole();
+          this.error.set('Good news: you already have author access. Use the menu above to start writing.');
+          return;
+        }
         this.error.set(err.detail || 'Something went wrong. Please try again.');
       },
     });

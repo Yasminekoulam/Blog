@@ -11,10 +11,13 @@ COPY src ./src
 RUN mvn -B -DskipTests clean package
 
 # --- Runtime stage: just a JRE + the jar, nothing else ---
-FROM eclipse-temurin:17-jre-alpine
+# Ubuntu 24.04 (noble) base instead of Alpine: Temurin 17 on Alpine is
+# x86_64-only, while noble is multi-arch (amd64 + arm64, e.g. OCI Ampere A1).
+FROM eclipse-temurin:17-jre-noble
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN groupadd --system spring \
+ && useradd --system --gid spring --no-create-home --shell /usr/sbin/nologin spring
 COPY --from=build /app/target/blog-0.0.1-SNAPSHOT.jar app.jar
 USER spring:spring
 

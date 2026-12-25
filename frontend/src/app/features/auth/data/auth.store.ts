@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, of, switchMap, tap, throwError } from 'rxjs';
 import { AppError } from '../../../core/models/app-error.model';
 import { AuthApi } from './auth.api';
 import { AuthResponse, LoginRequest, RegisterRequest } from './auth.model';
@@ -21,6 +21,8 @@ export class AuthStore {
   readonly refreshToken = signal<string | null>(localStorage.getItem(REFRESH_TOKEN_KEY));
   readonly loading = signal(false);
   readonly error = signal<AppError | null>(null);
+
+  private syncingRole = false;
 
   private readonly claims = computed(() => {
     const token = this.accessToken();
@@ -60,7 +62,25 @@ export class AuthStore {
     }
   }
 
-  /** Used only by the auth interceptor to silently rotate an expired access token. */
+  /**
+   * Re-reads the current role from the server and, if it no longer matches the
+   * access token's claim (e.g. an admin just approved this user's author
+   * request), rotates the tokens so the claims, the nav and the route guards
+   * catch up without forcing the user to sign out and back in.
+   */
+  syncRole(): void {
+    if (!this.isAuthenticated() || this.syncingRole) return;
+    this.syncingRole = true;
+    this.api
+      .me()
+      .pipe(
+        switchMap((me) => (me.role !== this.role() ? this.refreshAccessToken() : of(null))),
+        finalize(() => (this.syncingRole = false)),
+      )
+      .subscribe({ error: () => undefined });
+  }
+
+  /** Rotates the tokens: used by the auth interceptor on a 401, and by syncRole(). */
   refreshAccessToken(): Observable<AuthResponse> {
     const refreshToken = this.refreshToken();
     if (!refreshToken) {
